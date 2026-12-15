@@ -1,0 +1,82 @@
+{
+  "brand": "Maison d'Édition Jupiter",
+  "theme": "Design Clair Éditorial",
+  "colors": [
+    {
+      "name": "Violet Jupiter",
+      "token": "--jupiter-violet",
+      "hex": "#A77CC3",
+      "rgb": "rgb(167, 124, 195)",
+      "hsl": "hsl(276, 37%, 63%)",
+      "role": "Couleur principale de marque, liens actifs, boutons primaires, icônes clés"
+    },
+    {
+      "name": "Lavande",
+      "token": "--jupiter-lavender",
+      "hex": "#B9A1E6",
+      "rgb": "rgb(185, 161, 230)",
+      "hsl": "hsl(261, 58%, 77%)",
+      "role": "Dégradés signature, anneaux orbitaux, focus ring, accents secondaires"
+    },
+    {
+      "name": "Rose Pastel",
+      "token": "--jupiter-rose",
+      "hex": "#E6A6C8",
+      "rgb": "rgb(230, 166, 200)",
+      "hsl": "hsl(328, 56%, 78%)",
+      "role": "Badges promotionnels, halos lumineux, point d'entrée des dégradés"
+    },
+    {
+      "name": "Blanc Pur",
+      "token": "--jupiter-white",
+      "hex": "#FFFFFF",
+      "rgb": "rgb(255, 255, 255)",
+      "hsl": "hsl(0, 0%, 100%)",
+      "role": "Fond principal du site, cartes livres, header sticky, espace client & admin"
+    },
+    {
+      "name": "Gris Lavande Clair",
+      "token": "--jupiter-surface",
+      "hex": "#F5F4F8",
+      "rgb": "rgb(245, 244, 248)",
+      "hsl": "hsl(255, 22%, 96%)",
+      "role": "Fonds de sections, pied de page, badges neutres, socles de couvertures"
+    },
+    {
+      "name": "Voile Lavande",
+      "token": "--jupiter-tint",
+      "hex": "#FAF9FD",
+      "rgb": "rgb(250, 249, 253)",
+      "hsl": "hsl(255, 50%, 98%)",
+      "role": "Fond de l'introduction cinématique, encarts éditoriaux, panneaux latéraux"
+    },
+    {
+      "name": "Encre Principale",
+      "token": "--jupiter-ink",
+      "hex": "#24212B",
+      "rgb": "rgb(36, 33, 43)",
+      "hsl": "hsl(258, 13%, 15%)",
+      "role": "Titres H1-H4, corps de texte principal, contraste élevé sur fond clair"
+    },
+    {
+      "name": "Texte Secondaire",
+      "token": "--jupiter-muted",
+      "hex": "#5F596E",
+      "rgb": "rgb(95, 89, 110)",
+      "hsl": "hsl(257, 11%, 39%)",
+      "role": "Sous-titres, métadonnées bibliographiques, mentions légales, libellés"
+    }
+  ],
+  "gradients": [
+    {
+      "name": "Dégradé Signature Jupiter",
+      "token": "--jupiter-gradient",
+      "css": "linear-gradient(135deg, #E6A6C8 0%, #B9A1E6 50%, #A77CC3 100%)"
+    },
+    {
+      "name": "Halo Planétaire Clair",
+      "token": "--jupiter-aura",
+      "css": "radial-gradient(circle at 50% 35%, #FFFFFF 0%, #FAF9FD 48%, #F2ECF9 100%)"
+    }
+  ]
+}

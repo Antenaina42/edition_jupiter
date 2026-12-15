@@ -1,0 +1,22 @@
+:root {
+  /* Couleurs de marque */
+  --jupiter-violet: #A77CC3;
+  --jupiter-lavender: #B9A1E6;
+  --jupiter-rose: #E6A6C8;
+
+  /* Fonds & Surfaces (Design Clair Obligatoire) */
+  --jupiter-white: #FFFFFF;
+  --jupiter-surface: #F5F4F8;
+  --jupiter-tint: #FAF9FD;
+
+  /* Typographie & Bordures */
+  --jupiter-ink: #24212B;
+  --jupiter-muted: #5F596E;
+  --jupiter-border: rgba(167, 124, 195, 0.18);
+
+  /* Dégradés & Ombres */
+  --jupiter-gradient: linear-gradient(135deg, #E6A6C8 0%, #B9A1E6 50%, #A77CC3 100%);
+  --jupiter-aura: radial-gradient(circle at 50% 35%, #FFFFFF 0%, #FAF9FD 48%, #F2ECF9 100%);
+  --jupiter-shadow-card: 0 14px 40px -16px rgba(36, 33, 43, 0.08);
+  --jupiter-shadow-glow: 0 20px 48px -14px rgba(167, 124, 195, 0.28);
+}

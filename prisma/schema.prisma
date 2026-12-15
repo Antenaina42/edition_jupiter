@@ -1,0 +1,563 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum BookStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum OrderStatus {
+  PENDING_PAYMENT
+  PAYMENT_CONFIRMED
+  PREPARING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+  REFUNDED
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCESS
+  FAILED
+  CANCELLED
+  REFUNDED
+}
+
+enum PaymentProviderType {
+  PAPI
+  MVOLA
+  ORANGE_MONEY
+  AIRTEL_MONEY
+  STRIPE
+}
+
+enum PaymentMethod {
+  MVOLA
+  ORANGE_MONEY
+  AIRTEL_MONEY
+  CARD_HOSTED
+  STRIPE_CARD
+}
+
+enum WebhookStatus {
+  RECEIVED
+  PROCESSED
+  IGNORED_DUPLICATE
+  REJECTED_INVALID
+  FAILED
+}
+
+enum DeliveryZoneType {
+  ANTANANARIVO
+  PERIPHERY
+  PROVINCE
+  PICKUP
+  OTHER
+}
+
+enum ShipmentStatus {
+  PENDING
+  PREPARING
+  IN_TRANSIT
+  READY_FOR_PICKUP
+  DELIVERED
+  RETURNED
+}
+
+enum StockMovementType {
+  IN
+  OUT
+  ADJUSTMENT
+  RESERVE
+  RELEASE
+}
+
+enum DiscountType {
+  PERCENTAGE
+  FIXED
+}
+
+enum ContactMessageStatus {
+  NEW
+  READ
+  REPLIED
+  ARCHIVED
+}
+
+model Role {
+  id          String           @id @default(cuid())
+  code        String           @unique @db.VarChar(40)
+  name        String           @db.VarChar(80)
+  description String?          @db.VarChar(255)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  users       User[]
+  permissions RolePermission[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id          String           @id @default(cuid())
+  code        String           @unique @db.VarChar(80)
+  name        String           @db.VarChar(120)
+  description String?          @db.VarChar(255)
+  createdAt   DateTime         @default(now())
+  roles       RolePermission[]
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model User {
+  id                String             @id @default(cuid())
+  email             String             @unique @db.VarChar(180)
+  passwordHash      String             @db.VarChar(255)
+  firstName         String             @db.VarChar(80)
+  lastName          String             @db.VarChar(80)
+  phone             String?            @db.VarChar(30)
+  roleId            String
+  role              Role               @relation(fields: [roleId], references: [id])
+  isActive          Boolean            @default(true)
+  resetTokenHash    String?            @db.VarChar(255)
+  resetTokenExpires DateTime?
+  lastLoginAt       DateTime?
+  deletedAt         DateTime?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  carts             Cart[]
+  orders            Order[]
+  favorites         Favorite[]
+  couponUsages      CouponUsage[]
+  stockMovements    StockMovement[]
+  adminLogs         AdminActivityLog[]
+  shipmentUpdates   Shipment[]
+
+  @@index([roleId])
+  @@index([deletedAt])
+  @@map("users")
+}
+
+model Author {
+  id          String   @id @default(cuid())
+  name        String   @db.VarChar(160)
+  slug        String   @unique @db.VarChar(180)
+  bio         String?  @db.Text
+  nationality String?  @db.VarChar(80)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  books       Book[]
+
+  @@index([name])
+  @@map("authors")
+}
+
+model Category {
+  id           String    @id @default(cuid())
+  name         String    @db.VarChar(120)
+  slug         String    @unique @db.VarChar(140)
+  description  String?   @db.Text
+  imageUrl     String?   @db.VarChar(500)
+  displayOrder Int       @default(0)
+  isActive     Boolean   @default(true)
+  deletedAt    DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  books        Book[]
+
+  @@index([isActive, displayOrder])
+  @@index([deletedAt])
+  @@map("categories")
+}
+
+model Book {
+  id                 String          @id @default(cuid())
+  title              String          @db.VarChar(220)
+  slug               String          @unique @db.VarChar(180)
+  subtitle           String?         @db.VarChar(255)
+  authorId           String
+  author             Author          @relation(fields: [authorId], references: [id])
+  categoryId         String
+  category           Category        @relation(fields: [categoryId], references: [id])
+  publisher          String          @default("Maison d'Édition Jupiter") @db.VarChar(160)
+  isbn               String?         @unique @db.VarChar(40)
+  language           String          @default("Français") @db.VarChar(60)
+  pages              Int?
+  format             String?         @db.VarChar(80)
+  publishedDate      DateTime?
+  shortDescription   String?         @db.VarChar(500)
+  description        String?         @db.LongText
+  purchasePriceMinor Int?
+  priceMinor         Int?
+  promoPriceMinor    Int?
+  manageStock        Boolean         @default(false)
+  stockQty           Int             @default(0)
+  reservedQty        Int             @default(0)
+  lowStockThreshold  Int             @default(5)
+  coverImageUrl      String          @db.VarChar(500)
+  previewPdfUrl      String?         @db.VarChar(500)
+  status             BookStatus      @default(PUBLISHED)
+  isFeatured         Boolean         @default(false)
+  isDemo             Boolean         @default(false)
+  priceVerified      Boolean         @default(true)
+  salesCount         Int             @default(0)
+  seoTitle           String?         @db.VarChar(180)
+  seoDescription     String?         @db.VarChar(320)
+  customFields       Json?
+  deletedAt          DateTime?
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+
+  images             BookImage[]
+  cartItems          CartItem[]
+  orderItems         OrderItem[]
+  stockMovements     StockMovement[]
+  favorites          Favorite[]
+
+  @@index([status, deletedAt, createdAt])
+  @@index([categoryId, status])
+  @@index([authorId])
+  @@index([isFeatured, status])
+  @@index([salesCount])
+  @@map("books")
+}
+
+model BookImage {
+  id        String   @id @default(cuid())
+  bookId    String
+  book      Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  imageUrl  String   @db.VarChar(500)
+  altText   String?  @db.VarChar(220)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([bookId, sortOrder])
+  @@map("book_images")
+}
+
+model Cart {
+  id           String     @id @default(cuid())
+  userId       String?
+  user         User?      @relation(fields: [userId], references: [id], onDelete: SetNull)
+  sessionToken String     @unique @db.VarChar(128)
+  couponCode   String?    @db.VarChar(40)
+  expiresAt    DateTime?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  items        CartItem[]
+
+  @@index([userId])
+  @@map("carts")
+}
+
+model CartItem {
+  id        String   @id @default(cuid())
+  cartId    String
+  cart      Cart     @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  bookId    String
+  book      Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  quantity  Int      @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([cartId, bookId])
+  @@map("cart_items")
+}
+
+model DeliveryZone {
+  id             String           @id @default(cuid())
+  name           String           @db.VarChar(120)
+  zoneType       DeliveryZoneType
+  city           String?          @db.VarChar(120)
+  feeMinor       Int              @default(0)
+  estimatedDelay String           @db.VarChar(120)
+  description    String?          @db.VarChar(500)
+  isActive       Boolean          @default(true)
+  sortOrder      Int              @default(0)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  orders         Order[]
+  shipments      Shipment[]
+
+  @@index([isActive, sortOrder])
+  @@map("delivery_zones")
+}
+
+model Order {
+  id                 String          @id @default(cuid())
+  orderNumber        String          @unique @db.VarChar(40)
+  userId             String?
+  user               User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
+  customerFirstName  String          @db.VarChar(80)
+  customerLastName   String          @db.VarChar(80)
+  customerEmail      String          @db.VarChar(180)
+  customerPhone      String          @db.VarChar(30)
+  shippingAddress    String          @db.VarChar(300)
+  shippingCity       String          @db.VarChar(100)
+  shippingRegion     String          @db.VarChar(100)
+  deliveryNotes      String?         @db.Text
+  deliveryZoneId     String?
+  deliveryZone       DeliveryZone?   @relation(fields: [deliveryZoneId], references: [id], onDelete: SetNull)
+  deliveryMethodName String          @db.VarChar(120)
+  currency           String          @default("MGA") @db.VarChar(10)
+  subtotalMinor      Int
+  discountMinor      Int             @default(0)
+  shippingMinor      Int             @default(0)
+  totalMinor         Int
+  couponCode         String?         @db.VarChar(40)
+  orderStatus        OrderStatus     @default(PENDING_PAYMENT)
+  paymentStatus      PaymentStatus   @default(PENDING)
+  paymentMethod      PaymentMethod
+  stockReservedUntil DateTime?
+  stockReleasedAt    DateTime?
+  paidAt             DateTime?
+  shippedAt          DateTime?
+  deliveredAt        DateTime?
+  cancelledAt        DateTime?
+  idempotencyKey     String          @unique @db.VarChar(128)
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+
+  items              OrderItem[]
+  payments           Payment[]
+  shipments          Shipment[]
+  stockMovements     StockMovement[]
+  couponUsages       CouponUsage[]
+
+  @@index([userId, createdAt])
+  @@index([orderStatus, paymentStatus])
+  @@index([customerEmail])
+  @@index([createdAt])
+  @@map("orders")
+}
+
+model OrderItem {
+  id                 String  @id @default(cuid())
+  orderId            String
+  order              Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  bookId             String?
+  book               Book?   @relation(fields: [bookId], references: [id], onDelete: SetNull)
+  titleSnapshot      String  @db.VarChar(220)
+  authorSnapshot     String  @db.VarChar(160)
+  isbnSnapshot       String? @db.VarChar(40)
+  coverImageSnapshot String  @db.VarChar(500)
+  unitPriceMinor     Int
+  quantity           Int
+  lineTotalMinor     Int
+
+  @@index([orderId])
+  @@index([bookId])
+  @@map("order_items")
+}
+
+model Payment {
+  id             String              @id @default(cuid())
+  orderId        String
+  order          Order               @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  provider       PaymentProviderType
+  method         PaymentMethod
+  transactionRef String              @unique @db.VarChar(120)
+  providerRef    String?             @db.VarChar(180)
+  amountMinor    Int
+  currency       String              @default("MGA") @db.VarChar(10)
+  status         PaymentStatus       @default(PENDING)
+  payerPhone     String?             @db.VarChar(30)
+  checkoutUrl    String?             @db.VarChar(1000)
+  rawRequest     Json?
+  rawResponse    Json?
+  errorMessage   String?             @db.Text
+  expiresAt      DateTime?
+  verifiedAt     DateTime?
+  idempotencyKey String              @unique @db.VarChar(128)
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+
+  webhooks       PaymentWebhook[]
+
+  @@index([orderId])
+  @@index([providerRef])
+  @@index([status])
+  @@map("payments")
+}
+
+model PaymentWebhook {
+  id             String              @id @default(cuid())
+  paymentId      String?
+  payment        Payment?            @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+  provider       PaymentProviderType
+  eventId        String?             @db.VarChar(180)
+  signature      String?             @db.VarChar(500)
+  signatureValid Boolean             @default(false)
+  payload        Json
+  status         WebhookStatus       @default(RECEIVED)
+  errorMessage   String?             @db.Text
+  receivedAt     DateTime            @default(now())
+  processedAt    DateTime?
+
+  @@index([paymentId])
+  @@index([provider, eventId])
+  @@index([status, receivedAt])
+  @@map("payment_webhooks")
+}
+
+model Shipment {
+  id             String         @id @default(cuid())
+  orderId        String
+  order          Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  deliveryZoneId String?
+  deliveryZone   DeliveryZone?  @relation(fields: [deliveryZoneId], references: [id], onDelete: SetNull)
+  status         ShipmentStatus @default(PENDING)
+  carrierName    String?        @db.VarChar(120)
+  trackingNumber String?        @db.VarChar(120)
+  notes          String?        @db.Text
+  history        Json
+  updatedById    String?
+  updatedBy      User?          @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  @@index([orderId])
+  @@index([status])
+  @@map("shipments")
+}
+
+model StockMovement {
+  id            String            @id @default(cuid())
+  bookId        String
+  book          Book              @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  orderId       String?
+  order         Order?            @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  type          StockMovementType
+  quantityDelta Int
+  previousQty   Int
+  newQty        Int
+  reason        String            @db.VarChar(300)
+  createdById   String?
+  createdBy     User?             @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt     DateTime          @default(now())
+
+  @@index([bookId, createdAt])
+  @@index([orderId])
+  @@map("stock_movements")
+}
+
+model Coupon {
+  id                String        @id @default(cuid())
+  code              String        @unique @db.VarChar(40)
+  description       String?       @db.VarChar(300)
+  discountType      DiscountType
+  discountValue     Int
+  minOrderMinor     Int           @default(0)
+  maxUses           Int?
+  usedCount         Int           @default(0)
+  startsAt          DateTime?
+  endsAt            DateTime?
+  applicableBookIds Json?
+  isActive          Boolean       @default(true)
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+  usages            CouponUsage[]
+
+  @@index([isActive, code])
+  @@map("coupons")
+}
+
+model CouponUsage {
+  id            String   @id @default(cuid())
+  couponId      String
+  coupon        Coupon   @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  orderId       String
+  order         Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  userId        String?
+  user          User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  customerEmail String   @db.VarChar(180)
+  discountMinor Int
+  usedAt        DateTime @default(now())
+
+  @@unique([couponId, orderId])
+  @@index([couponId])
+  @@map("coupon_usages")
+}
+
+model Favorite {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bookId    String
+  book      Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, bookId])
+  @@index([userId])
+  @@map("favorites")
+}
+
+model NewsletterSubscriber {
+  id           String   @id @default(cuid())
+  email        String   @unique @db.VarChar(180)
+  status       String   @default("ACTIVE") @db.VarChar(30)
+  source       String   @default("footer") @db.VarChar(60)
+  subscribedAt DateTime @default(now())
+
+  @@map("newsletter_subscribers")
+}
+
+model SiteSetting {
+  id        String   @id @default(cuid())
+  key       String   @unique @db.VarChar(100)
+  value     Json
+  group     String   @default("GENERAL") @db.VarChar(40)
+  updatedAt DateTime @updatedAt
+
+  @@index([group])
+  @@map("site_settings")
+}
+
+model ContactMessage {
+  id         String               @id @default(cuid())
+  name       String               @db.VarChar(120)
+  email      String               @db.VarChar(180)
+  phone      String?              @db.VarChar(30)
+  subject    String               @db.VarChar(180)
+  message    String               @db.Text
+  status     ContactMessageStatus @default(NEW)
+  adminReply String?              @db.Text
+  createdAt  DateTime             @default(now())
+  updatedAt  DateTime             @updatedAt
+
+  @@index([status, createdAt])
+  @@map("contact_messages")
+}
+
+model AdminActivityLog {
+  id          String   @id @default(cuid())
+  adminUserId String?
+  adminUser   User?    @relation(fields: [adminUserId], references: [id], onDelete: SetNull)
+  action      String   @db.VarChar(100)
+  entityType  String   @db.VarChar(80)
+  entityId    String?  @db.VarChar(80)
+  details     Json?
+  ipAddress   String?  @db.VarChar(60)
+  createdAt   DateTime @default(now())
+
+  @@index([adminUserId, createdAt])
+  @@index([entityType, entityId])
+  @@map("admin_activity_logs")
+}

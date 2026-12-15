@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Charte Graphique Complète — Maison d'Édition Jupiter</title>
+  <link rel="stylesheet" href="../04-polices/typographie.css" />
+  <link rel="stylesheet" href="../03-couleurs/palette-jupiter.css" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Inter", system-ui, sans-serif;
+      background: #FFFFFF;
+      color: #24212B;
+      line-height: 1.6;
+    }
+    .font-editorial { font-family: "Playfair Display", Georgia, serif; }
+    .grad-text {
+      background: linear-gradient(135deg, #E6A6C8 0%, #B9A1E6 50%, #A77CC3 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .grad-bg { background: linear-gradient(135deg, #E6A6C8 0%, #B9A1E6 50%, #A77CC3 100%); }
+    header.cover {
+      background: radial-gradient(circle at 80% 25%, rgba(230,166,200,0.28), rgba(185,161,230,0.22) 35%, #FAF9FD 70%, #FFFFFF 100%);
+      border-bottom: 1px solid rgba(167, 124, 195, 0.18);
+      padding: 64px 24px;
+    }
+    .container { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+    section { padding: 56px 0; border-bottom: 1px solid rgba(167, 124, 195, 0.14); }
+    .eyebrow {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: #A77CC3;
+      margin: 0 0 8px;
+    }
+    h1, h2, h3 { font-family: "Playfair Display", Georgia, serif; color: #24212B; margin: 0 0 12px; }
+    h1 { font-size: clamp(32px, 5vw, 52px); line-height: 1.12; }
+    h2 { font-size: 30px; }
+    .grid { display: grid; gap: 20px; }
+    .grid-2 { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+    .grid-3 { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+    .grid-4 { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+    .card {
+      background: #FFFFFF;
+      border: 1px solid rgba(167, 124, 195, 0.2);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 14px 36px -18px rgba(36, 33, 43, 0.08);
+    }
+    .tint-card {
+      background: #FAF9FD;
+      border: 1px solid rgba(167, 124, 195, 0.18);
+      border-radius: 20px;
+      padding: 24px;
+    }
+    .logo-box {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 180px;
+      background: #FAF9FD;
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 12px;
+      border: 1px dashed rgba(167, 124, 195, 0.35);
+    }
+    .logo-box img { max-width: 100%; max-height: 160px; object-fit: contain; }
+    .swatch-box { height: 88px; border-radius: 12px; border: 1px solid #E9E4F4; margin-bottom: 12px; }
+    code {
+      background: #F5F4F8;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 12px;
+      color: #A77CC3;
+      font-weight: 600;
+    }
+    .picto-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 14px; }
+    .picto-item {
+      display: flex; flex-direction: column; align-items: center; text-align: center;
+      gap: 8px; padding: 14px 10px; border-radius: 16px;
+      background: #FAF9FD; border: 1px solid rgba(167, 124, 195, 0.16);
+      font-size: 11px; color: #5F596E;
+    }
+    .picto-item img { width: 28px; height: 28px; }
+    .btn-print {
+      display: inline-block; padding: 10px 22px; border-radius: 999px;
+      color: #FFFFFF; font-size: 13px; font-weight: 600; border: none; cursor: pointer;
+    }
+    @media print { .no-print { display: none; } section { break-inside: avoid; } }
+  </style>
+</head>
+<body>
+  <header class="cover">
+    <div class="container" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:32px;">
+      <div style="max-width: 640px;">
+        <p class="eyebrow">Identité Visuelle &amp; Brand Book</p>
+        <h1>Charte Graphique <span class="grad-text">Maison d'Édition Jupiter</span></h1>
+        <p style="color:#5F596E; font-size:17px; margin: 12px 0 20px;">
+          <em>« Impact. Innovative. Intellectual. »</em> — Chaque livre ouvre un nouvel univers.
+          Référentiel complet des logos, animations GIF, palette chromatique, typographies et pictogrammes.
+        </p>
+        <button class="btn-print grad-bg no-print" onclick="window.print()">Imprimer / Exporter en PDF</button>
+      </div>
+      <img src="../01-logos/jupiter-planete.png" alt="Planète Jupiter" style="width:220px; height:220px; object-fit:contain;" />
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 1. LOGOS -->
+    <section>
+      <p class="eyebrow">01 — Logotypes &amp; Emblèmes</p>
+      <h2>Système de Logos</h2>
+      <div class="grid grid-2">
+        <div class="card">
+          <div class="logo-box"><img src="../01-logos/jupiter-logo-horizontal.png" alt="Logo Horizontal" /></div>
+          <h3>Logo Horizontal</h3>
+          <p style="font-size:13px; color:#5F596E;">Usage principal : en-tête du site web, factures, documents officiels et signatures email.</p>
+        </div>
+        <div class="card">
+          <div class="logo-box"><img src="../01-logos/jupiter-logo-vertical.png" alt="Logo Vertical" /></div>
+          <h3>Logo Vertical</h3>
+          <p style="font-size:13px; color:#5F596E;">Usage éditorial : couvertures, écrans d'accueil, réseaux sociaux et supports imprimés carrés.</p>
+        </div>
+        <div class="card">
+          <div class="logo-box"><img src="../01-logos/jupiter-monogram-transparent.png" alt="Monogramme Transparent" /></div>
+          <h3>Monogramme « jt » Transparent</h3>
+          <p style="font-size:13px; color:#5F596E;">Extrait fidèlement de <code>favicon.jpeg</code> : favicon (64px), icône app (180/192px) et espace client.</p>
+        </div>
+        <div class="card">
+          <div class="logo-box"><img src="../01-logos/jupiter-banniere-officielle.webp" alt="Bannière Officielle" /></div>
+          <h3>Bannière de Référence</h3>
+          <p style="font-size:13px; color:#5F596E;">Visuel source <code>Bannier.jpeg</code> : bibliothèque en marbre, palette violet/lavande/rose et coordonnées.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. GIFS -->
+    <section>
+      <p class="eyebrow">02 — Motion Design &amp; GIFs Animés</p>
+      <h2>Animations Officielles</h2>
+      <div class="grid grid-3">
+        <div class="card">
+          <div class="logo-box"><img src="../02-gifs/jupiter-loader-orbite.gif" alt="GIF Loader" /></div>
+          <h3>Chargement Orbite</h3>
+          <p style="font-size:12px; color:#5F596E;"><code>02-gifs/jupiter-loader-orbite.gif</code> — Étape 1 de l'introduction.</p>
+        </div>
+        <div class="card">
+          <div class="logo-box"><img src="../02-gifs/jupiter-planete-orbite.gif" alt="GIF Planète" /></div>
+          <h3>Planète &amp; Livres en Orbite</h3>
+          <p style="font-size:12px; color:#5F596E;"><code>02-gifs/jupiter-planete-orbite.gif</code> — Rotation orbitale douce.</p>
+        </div>
+        <div class="card">
+          <div class="logo-box"><img src="../02-gifs/jupiter-banniere-reveal.gif" alt="GIF Reveal" /></div>
+          <h3>Révélation de Marque</h3>
+          <p style="font-size:12px; color:#5F596E;"><code>02-gifs/jupiter-banniere-reveal.gif</code> — Signature &amp; slogans.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. COULEURS -->
+    <section>
+      <p class="eyebrow">03 — Système Chromatique (Design Clair)</p>
+      <h2>Codes Couleur Officiels</h2>
+      <div class="grid grid-4">
+        <div class="card"><div class="swatch-box" style="background:#A77CC3"></div><strong>Violet Jupiter</strong><br/><code>#A77CC3</code><br/><span style="font-size:11px;color:#5F596E">rgb(167, 124, 195)</span></div>
+        <div class="card"><div class="swatch-box" style="background:#B9A1E6"></div><strong>Lavande</strong><br/><code>#B9A1E6</code><br/><span style="font-size:11px;color:#5F596E">rgb(185, 161, 230)</span></div>
+        <div class="card"><div class="swatch-box" style="background:#E6A6C8"></div><strong>Rose Pastel</strong><br/><code>#E6A6C8</code><br/><span style="font-size:11px;color:#5F596E">rgb(230, 166, 200)</span></div>
+        <div class="card"><div class="swatch-box" style="background:#FFFFFF"></div><strong>Blanc Pur</strong><br/><code>#FFFFFF</code><br/><span style="font-size:11px;color:#5F596E">rgb(255, 255, 255)</span></div>
+        <div class="card"><div class="swatch-box" style="background:#F5F4F8"></div><strong>Gris Lavande Clair</strong><br/><code>#F5F4F8</code><br/><span style="font-size:11px;color:#5F596E">rgb(245, 244, 248)</span></div>
+        <div class="card"><div class="swatch-box" style="background:#FAF9FD"></div><strong>Voile Lavande</strong><br/><code>#FAF9FD</code><br/><span style="font-size:11px;color:#5F596E">rgb(250, 249, 253)</span></div>
+        <div class="card"><div class="swatch-box" style="background:#24212B"></div><strong>Encre Principale</strong><br/><code>#24212B</code><br/><span style="font-size:11px;color:#5F596E">rgb(36, 33, 43)</span></div>
+        <div class="card"><div class="swatch-box" style="background:#5F596E"></div><strong>Texte Secondaire</strong><br/><code>#5F596E</code><br/><span style="font-size:11px;color:#5F596E">rgb(95, 89, 110)</span></div>
+      </div>
+      <div class="grad-bg" style="margin-top:20px; border-radius:18px; padding:20px 24px; color:#FFFFFF; font-weight:700;">
+        Dégradé Signature : linear-gradient(135deg, #E6A6C8 0%, #B9A1E6 50%, #A77CC3 100%)
+      </div>
+    </section>
+
+    <!-- 4. POLICES -->
+    <section>
+      <p class="eyebrow">04 — Typographies</p>
+      <h2>Hiérarchie Typographique</h2>
+      <div class="grid grid-2">
+        <div class="tint-card">
+          <p class="eyebrow">Titres Éditoriaux</p>
+          <p class="font-editorial" style="font-size:36px; font-weight:700; margin:6px 0;">Playfair Display</p>
+          <p class="font-editorial" style="font-size:20px; margin:0 0 10px;">Un univers à découvrir. Des histoires à vivre.</p>
+          <p style="font-size:12px; color:#5F596E;">Graisses embarquées : 400, 600, 700 (Regular &amp; Italic) dans <code>04-polices/Playfair-Display/</code>.</p>
+        </div>
+        <div class="tint-card">
+          <p class="eyebrow">Interface &amp; Lecture</p>
+          <p style="font-size:34px; font-weight:700; margin:6px 0;">Inter Sans</p>
+          <p style="font-size:15px; color:#5F596E; margin:0 0 10px;">Navigation claire, fiches bibliographiques, tarifs MGA, tunnel de commande et tableaux back-office.</p>
+          <p style="font-size:12px; color:#5F596E;">Graisses embarquées : 400, 500, 600, 700 dans <code>04-polices/Inter/</code>.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. PICTOS -->
+    <section>
+      <p class="eyebrow">05 — Iconographie</p>
+      <h2>Pictogrammes de Marque &amp; Interface</h2>
+      <div class="picto-grid">
+        <div class="picto-item"><img src="../05-pictos/jupiter-etoile-4-branches.svg" alt="" />Étoile Jupiter</div>
+        <div class="picto-item"><img src="../05-pictos/jupiter-orbite.svg" alt="" />Orbite</div>
+        <div class="picto-item"><img src="../05-pictos/jupiter-monogram-flat.svg" alt="" />Monogramme</div>
+        <div class="picto-item"><img src="../05-pictos/accueil.svg" alt="" />Accueil</div>
+        <div class="picto-item"><img src="../05-pictos/boutique-panier.svg" alt="" />Panier</div>
+        <div class="picto-item"><img src="../05-pictos/recherche.svg" alt="" />Recherche</div>
+        <div class="picto-item"><img src="../05-pictos/compte-utilisateur.svg" alt="" />Compte</div>
+        <div class="picto-item"><img src="../05-pictos/favoris-coeur.svg" alt="" />Favoris</div>
+        <div class="picto-item"><img src="../05-pictos/livre-ouvert.svg" alt="" />Livre</div>
+        <div class="picto-item"><img src="../05-pictos/collections-boussole.svg" alt="" />Collections</div>
+        <div class="picto-item"><img src="../05-pictos/etincelles.svg" alt="" />Nouveauté</div>
+        <div class="picto-item"><img src="../05-pictos/livraison-camion.svg" alt="" />Livraison</div>
+        <div class="picto-item"><img src="../05-pictos/paiement-mobile.svg" alt="" />Mobile Money</div>
+        <div class="picto-item"><img src="../05-pictos/paiement-carte.svg" alt="" />Carte Bancaire</div>
+        <div class="picto-item"><img src="../05-pictos/securite-bouclier.svg" alt="" />Sécurité</div>
+        <div class="picto-item"><img src="../05-pictos/dashboard.svg" alt="" />Dashboard</div>
+        <div class="picto-item"><img src="../05-pictos/stocks.svg" alt="" />Stocks</div>
+        <div class="picto-item"><img src="../05-pictos/commandes-colis.svg" alt="" />Commandes</div>
+        <div class="picto-item"><img src="../05-pictos/clients.svg" alt="" />Clients</div>
+        <div class="picto-item"><img src="../05-pictos/promotions-pourcent.svg" alt="" />Promotions</div>
+        <div class="picto-item"><img src="../05-pictos/parametres.svg" alt="" />Paramètres</div>
+        <div class="picto-item"><img src="../05-pictos/email.svg" alt="" />Email</div>
+        <div class="picto-item"><img src="../05-pictos/telephone.svg" alt="" />Téléphone</div>
+        <div class="picto-item"><img src="../05-pictos/localisation.svg" alt="" />Adresse</div>
+      </div>
+    </section>
+
+    <!-- 6. COORDONNÉES -->
+    <section style="border-bottom:none;">
+      <p class="eyebrow">06 — Coordonnées Officielles</p>
+      <h2>Maison d'Édition Jupiter — Madagascar</h2>
+      <div class="tint-card" style="font-size:14px; color:#5F596E;">
+        <strong>Email :</strong> maisondeditionjupiter@gmail.com &nbsp;|&nbsp;
+        <strong>Téléphones :</strong> 034 87 737 15 / 032 51 278 80 &nbsp;|&nbsp;
+        <strong>Adresse :</strong> Lot VB II 1032, Malaza Tanjombato, Madagascar<br/>
+        <strong>Réseaux :</strong> Facebook : Maison d'édition Jupiter • TikTok : jupiter.korean.re • Instagram : jupiter_head_art
+      </div>
+    </section>
+  </main>
+</body>
+</html>

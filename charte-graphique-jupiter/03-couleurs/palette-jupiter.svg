@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+  <svg width="1020" height="680" viewBox="0 0 1020 680" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="sig" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#E6A6C8"/>
+        <stop offset="50%" stop-color="#B9A1E6"/>
+        <stop offset="100%" stop-color="#A77CC3"/>
+      </linearGradient>
+    </defs>
+    <rect width="1020" height="680" fill="#FAF9FD"/>
+    <text x="40" y="54" font-family="Inter, Arial, sans-serif" font-size="12" font-weight="700" letter-spacing="3" fill="#A77CC3">SYSTÈME CHROMATIQUE OFFICIEL</text>
+    <text x="40" y="96" font-family="Playfair Display, Georgia, serif" font-size="36" font-weight="700" fill="#24212B">Palette Maison d'Édition Jupiter</text>
+    
+        <g transform="translate(40, 130)">
+          <rect width="220" height="186" rx="18" fill="#FFFFFF" stroke="#A77CC3" stroke-opacity="0.22"/>
+          <rect x="10" y="10" width="200" height="96" rx="12" fill="#A77CC3" stroke="#E9E4F4"/>
+          <text x="16" y="132" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="700" fill="#24212B">Violet Jupiter</text>
+          <text x="16" y="152" font-family="monospace" font-size="13" font-weight="700" fill="#A77CC3">#A77CC3</text>
+          <text x="16" y="170" font-family="monospace" font-size="10" fill="#5F596E">rgb(167, 124, 195)</text>
+        </g>
+        <g transform="translate(280, 130)">
+          <rect width="220" height="186" rx="18" fill="#FFFFFF" stroke="#A77CC3" stroke-opacity="0.22"/>
+          <rect x="10" y="10" width="200" height="96" rx="12" fill="#B9A1E6" stroke="#E9E4F4"/>
+          <text x="16" y="132" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="700" fill="#24212B">Lavande</text>
+          <text x="16" y="152" font-family="monospace" font-size="13" font-weight="700" fill="#A77CC3">#B9A1E6</text>
+          <text x="16" y="170" font-family="monospace" font-size="10" fill="#5F596E">rgb(185, 161, 230)</text>
+        </g>
+        <g transform="translate(520, 130)">
+          <rect width="220" height="186" rx="18" fill="#FFFFFF" stroke="#A77CC3" stroke-opacity="0.22"/>
+          <rect x="10" y="10" width="200" height="96" rx="12" fill="#E6A6C8" stroke="#E9E4F4"/>
+          <text x="16" y="132" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="700" fill="#24212B">Rose Pastel</text>
+          <text x="16" y="152" font-family="monospace" font-size="13" font-weight="700" fill="#A77CC3">#E6A6C8</text>
+          <text x="16" y="170" font-family="monospace" font-size="10" fill="#5F596E">rgb(230, 166, 200)</text>
+        </g>
+        <g transform="translate(760, 130)">
+          <rect width="220" height="186" rx="18" fill="#FFFFFF" stroke="#A77CC3" stroke-opacity="0.22"/>
+          <rect x="10" y="10" width="200" height="96" rx="12" fill="#FFFFFF" stroke="#E9E4F4"/>
+          <text x="16" y="132" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="700" fill="#24212B">Blanc Pur</text>
+          <text x="16" y="152" font-family="monospace" font-size="13" font-weight="700" fill="#A77CC3">#FFFFFF</text>
+          <text x="16" y="170" font-family="monospace" font-size="10" fill="#5F596E">rgb(255, 255, 255)</text>
+        </g>
+        <g transform="translate(40, 340)">
+          <rect width="220" height="186" rx="18" fill="#FFFFFF" stroke="#A77CC3" stroke-opacity="0.22"/>
+          <rect x="10" y="10" width="200" height="96" rx="12" fill="#F5F4F8" stroke="#E9E4F4"/>
+          <text x="16" y="132" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="700" fill="#24212B">Gris Lavande Clair</text>
+          <text x="16" y="152" font-family="monospace" font-size="13" font-weight="700" fill="#A77CC3">#F5F4F8</text>
+          <text x="16" y="170" font-family="monospace" font-size="10" fill="#5F596E">rgb(245, 244, 248)</text>
+        </g>
+        <g transform="translate(280, 340)">
+          <rect width="220" height="186" rx="18" fill="#FFFFFF" stroke="#A77CC3" stroke-opacity="0.22"/>
+          <rect x="10" y="10" width="200" height="96" rx="12" fill="#FAF9FD" stroke="#E9E4F4"/>
+          <text x="16" y="132" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="700" fill="#24212B">Voile Lavande</text>
+          <text x="16" y="152" font-family="monospace" font-size="13" font-weight="700" fill="#A77CC3">#FAF9FD</text>
+          <text x="16" y="170" font-family="monospace" font-size="10" fill="#5F596E">rgb(250, 249, 253)</text>
+        </g>
+        <g transform="translate(520, 340)">
+          <rect width="220" height="186" rx="18" fill="#FFFFFF" stroke="#A77CC3" stroke-opacity="0.22"/>
+          <rect x="10" y="10" width="200" height="96" rx="12" fill="#24212B" stroke="#E9E4F4"/>
+          <text x="16" y="132" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="700" fill="#24212B">Encre Principale</text>
+          <text x="16" y="152" font-family="monospace" font-size="13" font-weight="700" fill="#A77CC3">#24212B</text>
+          <text x="16" y="170" font-family="monospace" font-size="10" fill="#5F596E">rgb(36, 33, 43)</text>
+        </g>
+        <g transform="translate(760, 340)">
+          <rect width="220" height="186" rx="18" fill="#FFFFFF" stroke="#A77CC3" stroke-opacity="0.22"/>
+          <rect x="10" y="10" width="200" height="96" rx="12" fill="#5F596E" stroke="#E9E4F4"/>
+          <text x="16" y="132" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="700" fill="#24212B">Texte Secondaire</text>
+          <text x="16" y="152" font-family="monospace" font-size="13" font-weight="700" fill="#A77CC3">#5F596E</text>
+          <text x="16" y="170" font-family="monospace" font-size="10" fill="#5F596E">rgb(95, 89, 110)</text>
+        </g>
+    <rect x="40" y="566" width="940" height="72" rx="18" fill="url(#sig)"/>
+    <text x="64" y="608" font-family="Inter, Arial, sans-serif" font-size="16" font-weight="700" fill="#FFFFFF">Dégradé Signature : #E6A6C8 → #B9A1E6 → #A77CC3</text>
+  </svg>

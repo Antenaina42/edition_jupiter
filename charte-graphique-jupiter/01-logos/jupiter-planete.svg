@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="520" height="520" viewBox="0 0 520 520" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="aura" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#E6A6C8" stop-opacity="0.42"/>
+      <stop offset="50%" stop-color="#B9A1E6" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="sphere" cx="32%" cy="28%" r="72%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="22%" stop-color="#F5ECFA"/>
+      <stop offset="50%" stop-color="#D8C4F2"/>
+      <stop offset="76%" stop-color="#B9A1E6"/>
+      <stop offset="100%" stop-color="#A77CC3"/>
+    </radialGradient>
+    <linearGradient id="band1" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#E6A6C8" stop-opacity="0.65"/>
+      <stop offset="50%" stop-color="#B9A1E6" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#A77CC3" stop-opacity="0.65"/>
+    </linearGradient>
+    <linearGradient id="band2" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#A77CC3" stop-opacity="0.45"/>
+      <stop offset="60%" stop-color="#E6A6C8" stop-opacity="0.6"/>
+      <stop offset="100%" stop-color="#B9A1E6" stop-opacity="0.35"/>
+    </linearGradient>
+    <clipPath id="planetClip">
+      <circle cx="260" cy="260" r="145.60000000000002"/>
+    </clipPath>
+  </defs>
+
+  <circle cx="260" cy="260" r="234" fill="url(#aura)"/>
+
+  <!-- Back ring half -->
+  <g transform="rotate(-16 260 260)">
+    <ellipse cx="260" cy="260" rx="223.6" ry="70.2" fill="none" stroke="#B9A1E6" stroke-width="3" stroke-opacity="0.5"/>
+  </g>
+
+  <!-- Planet sphere -->
+  <circle cx="260" cy="260" r="145.60000000000002" fill="url(#sphere)" stroke="#FFFFFF" stroke-opacity="0.8" stroke-width="2"/>
+  <g clip-path="url(#planetClip)">
+    <path d="M104.39999999999998,178.464 Q230.88,160.99199999999996 296.4,187.2 T420.6,175.552 L420.6,201.76 Q260,216.32 104.39999999999998,198.84799999999998 Z" fill="url(#band1)"/>
+    <path d="M104.39999999999998,236.704 Q216.32,254.176 300.76800000000003,230.88 T420.6,242.528 L420.6,268.736 Q260,277.472 104.39999999999998,262.912 Z" fill="url(#band2)"/>
+    <path d="M104.39999999999998,294.944 Q238.16,277.472 306.592,300.76800000000003 T420.6,289.12 L420.6,318.24 Q260,329.88800000000003 104.39999999999998,312.416 Z" fill="url(#band1)"/>
+    <ellipse cx="300.76800000000003" cy="294.944" rx="27.664000000000005" ry="16.016000000000002" fill="#E6A6C8" fill-opacity="0.72"/>
+  </g>
+
+  <!-- Front ring arc -->
+  <g transform="rotate(-16 260 260)">
+    <path d="M36.400000000000006,260 A223.6,70.2 0 0 0 483.6,260" fill="none" stroke="#E6A6C8" stroke-width="3.2" stroke-opacity="0.85"/>
+  </g>
+
+  <!-- Orbiting mini books -->
+  <rect x="439.24442679752326" y="282.17752977081284" width="18" height="24" rx="2.5" fill="#FFFFFF" stroke="#A77CC3" stroke-width="1.6" transform="rotate(10 448.24442679752326 294.17752977081284)"/>
+  <rect x="53.631666571184184" y="263.0548302992805" width="16" height="22" rx="2.5" fill="#FAF9FD" stroke="#E6A6C8" stroke-width="1.6" transform="rotate(-12 61.631666571184184 274.0548302992805)"/>
+  <rect x="295.28058285575963" y="188.19930795740132" width="16" height="22" rx="2.5" fill="#FFFFFF" stroke="#B9A1E6" stroke-width="1.6" transform="rotate(6 303.28058285575963 199.19930795740132)"/>
+
+  <!-- 4-point sparkle -->
+  <g transform="translate(393.952, 120.22399999999999) scale(1)">
+    <path d="M0 -14 L3.5 -3.5 L14 0 L3.5 3.5 L0 14 L-3.5 3.5 L-14 0 L-3.5 -3.5 Z" fill="#A77CC3" fill-opacity="0.9"/>
+  </g>
+</svg>
