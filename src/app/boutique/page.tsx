@@ -31,6 +31,13 @@ export default async function BoutiquePage() {
       prisma.category.findMany({
         where: { isActive: true, deletedAt: null },
         orderBy: [{ displayOrder: "asc" }, { name: "asc" }],
+        include: {
+          _count: {
+            select: {
+              books: { where: { status: "PUBLISHED", deletedAt: null } },
+            },
+          },
+        },
       }),
     ]);
     total = bCount;
@@ -41,7 +48,13 @@ export default async function BoutiquePage() {
   }
 
   return (
-    <Suspense fallback={<div className="py-24 text-center text-sm text-[#5F596E]">Chargement du catalogue...</div>}>
+    <Suspense
+      fallback={
+        <div className="py-28 text-center text-sm text-[#625B70]">
+          Chargement du catalogue Jupiter...
+        </div>
+      }
+    >
       <BoutiqueCatalog
         initialBooks={books}
         initialTotal={total}

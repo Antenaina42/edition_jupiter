@@ -1,29 +1,42 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
+import { AnimatePresence, motion } from "framer-motion";
 import {
+  ArrowRight,
   Menu,
   Search,
+  ShieldCheck,
   ShoppingBag,
+  Sparkles,
   User,
   X,
-  ShieldCheck,
-  Sparkles,
 } from "lucide-react";
 import { useStore } from "@/components/providers/StoreProvider";
+import { formatMGA } from "@/lib/constants";
 
 interface SiteHeaderProps {
   shopName: string;
   logoUrl: string;
 }
 
+interface QuickBookResult {
+  id: string;
+  slug: string;
+  title: string;
+  coverImageUrl: string;
+  priceMinor: number | null;
+  author: { name: string };
+  category: { name: string };
+}
+
 const NAV_LINKS = [
   { href: "/", label: "Accueil" },
   { href: "/boutique", label: "Boutique" },
-  { href: "/collections", label: "Nos collections" },
+  { href: "/collections", label: "Collections" },
   { href: "/a-propos", label: "À propos" },
   { href: "/contact", label: "Contact" },
 ];
@@ -35,6 +48,59 @@ export function SiteHeader({ shopName, logoUrl }: SiteHeaderProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [quickResults, setQuickResults] = useState<QuickBookResult[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 18);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setSearchOpen((v) => !v);
+      } else if (e.key === "Escape") {
+        setSearchOpen(false);
+        setMobileOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  useEffect(() => {
+    if (!searchOpen) return;
+    const q = searchQuery.trim();
+    if (q.length < 2) {
+      setQuickResults([]);
+      return;
+    }
+
+    const timer = setTimeout(async () => {
+      setSearching(true);
+      try {
+        const res = await fetch(
+          `/api/books?q=${encodeURIComponent(q)}&limit=5`,
+          { cache: "no-store" }
+        );
+        if (res.ok) {
+          const data = (await res.json()) as { items?: QuickBookResult[] };
+          setQuickResults(data.items || []);
+        }
+      } catch {
+        // ignore
+      } finally {
+        setSearching(false);
+      }
+    }, 220);
+
+    return () => clearTimeout(timer);
+  }, [searchOpen, searchQuery]);
 
   if (pathname?.startsWith("/admin")) {
     return null;
@@ -54,178 +120,307 @@ export function SiteHeader({ shopName, logoUrl }: SiteHeaderProps) {
   };
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-white/92 backdrop-blur-md border-b border-[#A77CC3]/15 no-print">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 h-16 sm:h-18 flex items-center justify-between gap-4">
-        {/* Brand Lockup */}
-        <Link
-          href="/"
-          className="flex items-center gap-2.5 group shrink-0"
-          aria-label={shopName}
-        >
-          <div className="relative w-10 h-10 flex items-center justify-center">
-            <Image
-              src={logoUrl || "/images/jupiter-monogram.png"}
-              alt={shopName}
-              width={40}
-              height={40}
-              className="object-contain transition-transform duration-300 group-hover:scale-105"
-            />
-          </div>
-          <div className="flex flex-col leading-none">
-            <span className="text-[10px] uppercase tracking-[0.2em] text-[#5F596E] font-medium">
-              Maison d&apos;édition
-            </span>
-            <span className="font-editorial text-lg sm:text-xl font-bold tracking-tight jupiter-gradient-text">
-              JUPITER
-            </span>
-          </div>
-        </Link>
-
-        {/* Desktop Nav */}
-        <nav className="hidden lg:flex items-center gap-7" aria-label="Navigation principale">
-          {NAV_LINKS.map((link) => {
-            const active =
-              link.href === "/"
-                ? pathname === "/"
-                : pathname?.startsWith(link.href);
-            return (
-              <Link
-                key={link.href}
-                href={link.href}
-                className={`text-sm font-medium transition-colors relative py-1 ${
-                  active
-                    ? "text-[#A77CC3]"
-                    : "text-[#24212B] hover:text-[#A77CC3]"
-                }`}
-              >
-                {link.label}
-                {active && (
-                  <span className="absolute left-0 right-0 -bottom-0.5 h-0.5 rounded-full jupiter-gradient-bg" />
-                )}
-              </Link>
-            );
-          })}
-        </nav>
-
-        {/* Actions */}
-        <div className="flex items-center gap-2 sm:gap-3">
-          <button
-            type="button"
-            onClick={() => setSearchOpen((v) => !v)}
-            className="p-2 rounded-full text-[#24212B] hover:bg-[#F5F4F8] hover:text-[#A77CC3] transition cursor-pointer"
-            aria-label="Rechercher un livre"
+    <>
+      <header
+        className={`sticky top-0 z-40 w-full transition-all duration-300 no-print ${
+          scrolled ? "py-2.5" : "py-3.5"
+        }`}
+      >
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div
+            className={`flex items-center justify-between gap-3 rounded-full px-4 sm:px-5 h-15 sm:h-16 transition-all duration-300 ${
+              scrolled
+                ? "jupiter-glass shadow-[0_14px_40px_-14px_rgba(82,54,118,0.2)]"
+                : "bg-white/82 backdrop-blur-xl border border-[#A77CC3]/16 shadow-[0_8px_28px_-14px_rgba(36,33,43,0.1)]"
+            }`}
           >
-            <Search className="w-5 h-5" />
-          </button>
-
-          {isAdmin && (
+            {/* Brand Lockup */}
             <Link
-              href="/admin"
-              className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-[#F5F4F8] border border-[#A77CC3]/25 px-3 py-1.5 text-xs font-semibold text-[#A77CC3] hover:bg-[#EEEAF7] transition"
+              href="/"
+              className="flex items-center gap-2.5 group shrink-0"
+              aria-label={shopName}
             >
-              <ShieldCheck className="w-3.5 h-3.5" />
-              Admin
+              <div className="relative w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gradient-to-br from-white to-[#F4EEFB] border border-[#A77CC3]/20 flex items-center justify-center shadow-xs transition-transform duration-300 group-hover:scale-105">
+                <Image
+                  src={logoUrl || "/images/jupiter-monogram.png"}
+                  alt={shopName}
+                  width={34}
+                  height={34}
+                  className="object-contain"
+                />
+              </div>
+              <div className="flex flex-col leading-none">
+                <span className="text-[9px] uppercase tracking-[0.24em] text-[#625B70] font-semibold">
+                  Maison d&apos;édition
+                </span>
+                <span className="font-editorial text-lg sm:text-xl font-bold tracking-tight jupiter-gradient-text">
+                  JUPITER
+                </span>
+              </div>
             </Link>
-          )}
 
-          <Link
-            href={user ? "/compte" : "/connexion"}
-            className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-2 text-sm font-medium text-[#24212B] hover:bg-[#F5F4F8] hover:text-[#A77CC3] transition"
-            aria-label="Mon compte"
-          >
-            <User className="w-5 h-5" />
-            <span className="hidden md:inline max-w-[110px] truncate text-xs font-medium">
-              {user ? user.firstName : "Compte"}
-            </span>
-          </Link>
+            {/* Centered Pill Navigation */}
+            <nav
+              className="hidden lg:flex items-center gap-1 rounded-full bg-[#F6F2FB]/80 border border-[#A77CC3]/12 p-1"
+              aria-label="Navigation principale"
+            >
+              {NAV_LINKS.map((link) => {
+                const active =
+                  link.href === "/"
+                    ? pathname === "/"
+                    : pathname?.startsWith(link.href);
+                return (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    className={`relative px-4 py-1.5 rounded-full text-xs font-semibold tracking-wide transition-colors ${
+                      active
+                        ? "text-[#6D478E]"
+                        : "text-[#474156] hover:text-[#6D478E]"
+                    }`}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="v2-nav-active-pill"
+                        transition={{ type: "spring", stiffness: 360, damping: 30 }}
+                        className="absolute inset-0 rounded-full bg-white shadow-[0_4px_14px_-4px_rgba(109,71,142,0.25)] border border-[#A77CC3]/18"
+                      />
+                    )}
+                    <span className="relative z-10">{link.label}</span>
+                  </Link>
+                );
+              })}
+            </nav>
 
-          <button
-            type="button"
-            onClick={openCart}
-            className="relative inline-flex items-center gap-1.5 rounded-full bg-[#F5F4F8] hover:bg-[#EDE9F6] px-3 py-2 text-[#24212B] transition cursor-pointer"
-            aria-label="Ouvrir le panier"
-          >
-            <ShoppingBag className="w-5 h-5 text-[#A77CC3]" />
-            <span className="text-xs font-bold tabular-nums">{cartCount}</span>
-          </button>
+            {/* Right Actions */}
+            <div className="flex items-center gap-1.5 sm:gap-2">
+              <button
+                type="button"
+                onClick={() => setSearchOpen(true)}
+                className="inline-flex items-center gap-2 rounded-full bg-[#F6F2FB]/90 hover:bg-[#EFE8F9] border border-[#A77CC3]/15 px-3 py-2 text-xs font-medium text-[#625B70] hover:text-[#1C1824] transition cursor-pointer"
+                aria-label="Rechercher un livre"
+              >
+                <Search className="w-4 h-4 text-[#8B61B0]" />
+                <span className="hidden xl:inline">Rechercher...</span>
+              </button>
 
-          <button
-            type="button"
-            onClick={() => setMobileOpen((v) => !v)}
-            className="lg:hidden p-2 rounded-full text-[#24212B] hover:bg-[#F5F4F8] cursor-pointer"
-            aria-label="Menu mobile"
-          >
-            {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-          </button>
-        </div>
-      </div>
+              {isAdmin && (
+                <Link
+                  href="/admin"
+                  className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-[#FAF6FE] border border-[#A77CC3]/30 px-3 py-1.5 text-xs font-semibold text-[#6D478E] hover:bg-[#F2E9FB] transition"
+                >
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  Admin
+                </Link>
+              )}
 
-      {/* Search Bar Dropdown */}
-      {searchOpen && (
-        <div className="border-t border-[#A77CC3]/15 bg-[#FAF9FD] py-3 px-4">
-          <form
-            onSubmit={handleSearch}
-            className="mx-auto max-w-3xl flex items-center gap-2"
-          >
-            <div className="relative flex-1">
-              <Search className="w-4 h-4 text-[#5F596E] absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Rechercher par titre, auteur ou ISBN..."
-                autoFocus
-                className="w-full rounded-full bg-white border border-[#A77CC3]/30 pl-10 pr-4 py-2.5 text-sm text-[#24212B] placeholder:text-[#5F596E]/60 focus:outline-none focus:ring-2 focus:ring-[#B9A1E6]"
-              />
+              <Link
+                href={user ? "/compte" : "/connexion"}
+                className="inline-flex items-center gap-1.5 rounded-full px-2.5 sm:px-3 py-2 text-xs font-semibold text-[#1C1824] hover:bg-[#F6F2FB] hover:text-[#6D478E] transition"
+                aria-label="Mon compte"
+              >
+                <User className="w-4 h-4 text-[#6D478E]" />
+                <span className="hidden md:inline max-w-[100px] truncate">
+                  {user ? user.firstName : "Compte"}
+                </span>
+              </Link>
+
+              <button
+                type="button"
+                onClick={openCart}
+                className="relative inline-flex items-center gap-2 rounded-full jupiter-gradient-bg px-3.5 py-2 text-white shadow-[0_8px_22px_-8px_rgba(152,107,189,0.75)] hover:opacity-95 transition cursor-pointer"
+                aria-label="Ouvrir le panier"
+              >
+                <ShoppingBag className="w-4 h-4" />
+                <span className="text-xs font-bold tabular-nums">{cartCount}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setMobileOpen((v) => !v)}
+                className="lg:hidden p-2 rounded-full text-[#1C1824] hover:bg-[#F6F2FB] transition cursor-pointer"
+                aria-label="Menu"
+              >
+                {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+              </button>
             </div>
-            <button
-              type="submit"
-              className="rounded-full jupiter-gradient-bg px-5 py-2.5 text-sm font-semibold text-white hover:opacity-95 transition cursor-pointer"
-            >
-              Rechercher
-            </button>
-          </form>
-        </div>
-      )}
-
-      {/* Mobile Navigation Drawer */}
-      {mobileOpen && (
-        <div className="lg:hidden border-t border-[#A77CC3]/15 bg-white px-4 py-4 space-y-2 shadow-lg">
-          {NAV_LINKS.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              onClick={() => setMobileOpen(false)}
-              className={`block rounded-xl px-4 py-2.5 text-sm font-medium ${
-                pathname === link.href
-                  ? "bg-[#F5F4F8] text-[#A77CC3]"
-                  : "text-[#24212B] hover:bg-[#FAF9FD]"
-              }`}
-            >
-              {link.label}
-            </Link>
-          ))}
-          <div className="pt-2 border-t border-[#A77CC3]/10 flex flex-wrap gap-2">
-            <Link
-              href={user ? "/compte" : "/connexion"}
-              onClick={() => setMobileOpen(false)}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#F5F4F8] px-4 py-2 text-xs font-semibold text-[#24212B]"
-            >
-              <User className="w-3.5 h-3.5 text-[#A77CC3]" />
-              {user ? `Mon compte (${user.firstName})` : "Se connecter"}
-            </Link>
-            {isAdmin && (
-              <Link
-                href="/admin"
-                onClick={() => setMobileOpen(false)}
-                className="inline-flex items-center gap-1.5 rounded-full jupiter-gradient-bg px-4 py-2 text-xs font-semibold text-white"
-              >
-                <Sparkles className="w-3.5 h-3.5" /> Back-Office Admin
-              </Link>
-            )}
           </div>
+
+          {/* Mobile Glass Drawer */}
+          <AnimatePresence>
+            {mobileOpen && (
+              <motion.div
+                initial={{ opacity: 0, y: -10, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -8, scale: 0.98 }}
+                transition={{ duration: 0.22 }}
+                className="lg:hidden mt-2.5 rounded-3xl jupiter-glass p-4 space-y-2"
+              >
+                {NAV_LINKS.map((link) => {
+                  const active =
+                    link.href === "/"
+                      ? pathname === "/"
+                      : pathname?.startsWith(link.href);
+                  return (
+                    <Link
+                      key={link.href}
+                      href={link.href}
+                      onClick={() => setMobileOpen(false)}
+                      className={`flex items-center justify-between rounded-2xl px-4 py-3 text-sm font-semibold transition ${
+                        active
+                          ? "bg-[#F4EEFB] text-[#6D478E]"
+                          : "text-[#1C1824] hover:bg-white/70"
+                      }`}
+                    >
+                      <span>{link.label}</span>
+                      <ArrowRight className="w-4 h-4 opacity-50" />
+                    </Link>
+                  );
+                })}
+                {isAdmin && (
+                  <Link
+                    href="/admin"
+                    onClick={() => setMobileOpen(false)}
+                    className="flex items-center gap-2 rounded-2xl bg-[#FAF6FE] border border-[#A77CC3]/25 px-4 py-3 text-sm font-semibold text-[#6D478E]"
+                  >
+                    <ShieldCheck className="w-4 h-4" />
+                    Espace Administrateur
+                  </Link>
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
-      )}
-    </header>
+      </header>
+
+      {/* Spotlight Glass Search Modal */}
+      <AnimatePresence>
+        {searchOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-start justify-center bg-[#1C1824]/25 backdrop-blur-md px-4 pt-20 sm:pt-28"
+            onClick={() => setSearchOpen(false)}
+          >
+            <motion.div
+              initial={{ opacity: 0, y: -16, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -12, scale: 0.97 }}
+              transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-2xl rounded-3xl bg-white/95 backdrop-blur-2xl border border-[#A77CC3]/25 shadow-[0_32px_90px_-24px_rgba(36,24,62,0.34)] overflow-hidden"
+            >
+              <form
+                onSubmit={handleSearch}
+                className="flex items-center gap-3 px-5 py-4 border-b border-[#A77CC3]/15"
+              >
+                <Search className="w-5 h-5 text-[#8B61B0] shrink-0" />
+                <input
+                  type="search"
+                  autoFocus
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Rechercher un livre, un auteur, une collection..."
+                  className="flex-1 bg-transparent text-base text-[#1C1824] placeholder:text-[#625B70]/60 focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  className="rounded-full jupiter-gradient-bg px-4 py-1.5 text-xs font-semibold text-white cursor-pointer"
+                >
+                  Chercher
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSearchOpen(false)}
+                  className="p-1.5 rounded-full text-[#625B70] hover:bg-[#F5F2FA] cursor-pointer"
+                  aria-label="Fermer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </form>
+
+              <div className="p-4 max-h-[60vh] overflow-y-auto">
+                {searchQuery.trim().length < 2 ? (
+                  <div className="py-6 text-center space-y-3">
+                    <div className="inline-flex items-center gap-1.5 rounded-full bg-[#FAF6FE] border border-[#A77CC3]/20 px-3.5 py-1 text-xs font-semibold text-[#6D478E]">
+                      <Sparkles className="w-3.5 h-3.5" />
+                      Recherches populaires
+                    </div>
+                    <div className="flex flex-wrap justify-center gap-2">
+                      {[
+                        "Lisy",
+                        "Atomic Habits",
+                        "Coréen",
+                        "Auditorium",
+                        "Père riche",
+                        "Rainbow Seven",
+                      ].map((term) => (
+                        <button
+                          key={term}
+                          type="button"
+                          onClick={() => setSearchQuery(term)}
+                          className="rounded-full bg-[#F5F2FA] hover:bg-[#EAE1F7] px-3.5 py-1.5 text-xs font-medium text-[#1C1824] transition cursor-pointer"
+                        >
+                          {term}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ) : searching ? (
+                  <p className="py-6 text-center text-xs text-[#625B70]">
+                    Recherche dans le catalogue Jupiter...
+                  </p>
+                ) : quickResults.length === 0 ? (
+                  <p className="py-6 text-center text-sm text-[#625B70]">
+                    Aucun résultat immédiat pour « {searchQuery} ».
+                  </p>
+                ) : (
+                  <div className="space-y-1.5">
+                    {quickResults.map((item) => (
+                      <Link
+                        key={item.id}
+                        href={`/livres/${item.slug}`}
+                        onClick={() => setSearchOpen(false)}
+                        className="flex items-center gap-3.5 rounded-2xl p-2.5 hover:bg-[#FAF6FE] transition group"
+                      >
+                        <div className="relative w-11 h-15 rounded-lg overflow-hidden bg-[#F5F2FA] shrink-0 shadow-xs">
+                          <Image
+                            src={item.coverImageUrl}
+                            alt={item.title}
+                            fill
+                            unoptimized
+                            sizes="48px"
+                            className="object-cover"
+                          />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-bold text-[#1C1824] group-hover:text-[#6D478E] truncate">
+                            {item.title}
+                          </p>
+                          <p className="text-xs text-[#625B70] truncate">
+                            {item.author.name} · {item.category.name}
+                          </p>
+                        </div>
+                        <span className="text-xs font-bold text-[#6D478E] shrink-0">
+                          {formatMGA(item.priceMinor)}
+                        </span>
+                      </Link>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={handleSearch}
+                      className="w-full mt-2 rounded-2xl bg-[#F6F2FB] hover:bg-[#EDE4F8] py-2.5 text-xs font-semibold text-[#6D478E] transition cursor-pointer"
+                    >
+                      Voir tous les résultats pour « {searchQuery} » →
+                    </button>
+                  </div>
+                )}
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
   );
 }

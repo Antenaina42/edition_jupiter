@@ -107,7 +107,7 @@ export default async function BookDetailPage({
 
   const baseUrl =
     process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, "") ||
-    "http://localhost:3000";
+    "http://localhost:3056";
 
   const effectivePrice =
     book.promoPriceMinor &&
@@ -172,74 +172,93 @@ export default async function BookDetailPage({
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-10 sm:py-14">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-      />
-
-      {/* Breadcrumbs */}
-      <nav
-        aria-label="Fil d'Ariane"
-        className="flex flex-wrap items-center gap-1.5 text-xs text-[#5F596E] mb-8"
-      >
-        <Link href="/" className="hover:text-[#A77CC3]">
-          Accueil
-        </Link>
-        <ChevronRight className="w-3.5 h-3.5" />
-        <Link href="/boutique" className="hover:text-[#A77CC3]">
-          Boutique
-        </Link>
-        <ChevronRight className="w-3.5 h-3.5" />
-        <Link
-          href={`/boutique?category=${encodeURIComponent(book.category.slug)}`}
-          className="hover:text-[#A77CC3]"
-        >
-          {book.category.name}
-        </Link>
-        <ChevronRight className="w-3.5 h-3.5" />
-        <span className="font-semibold text-[#24212B] line-clamp-1">
-          {book.title}
-        </span>
-      </nav>
-
-      <BookDetailClient
-        book={{
-          ...book,
-          publishedDate: book.publishedDate
-            ? book.publishedDate.toISOString()
-            : null,
+    <div className="relative overflow-x-clip">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-24 right-0 w-[680px] h-[380px] rounded-full blur-3xl opacity-50"
+        style={{
+          background:
+            "radial-gradient(circle, rgba(230,166,200,0.34), rgba(185,161,230,0.22) 55%, transparent 75%)",
         }}
-        initialFavorited={initialFavorited}
       />
 
-      {/* Livres similaires */}
-      {similarBooks.length > 0 && (
-        <section className="mt-20 pt-12 border-t border-[#A77CC3]/15">
-          <h2 className="font-editorial text-2xl sm:text-3xl font-bold text-[#24212B] mb-8">
-            Livres similaires dans la collection
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {similarBooks.map((b) => (
-              <BookCard key={b.id} book={b} />
-            ))}
-          </div>
-        </section>
-      )}
+      <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-8 pb-16 sm:pt-12 sm:pb-24">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
 
-      {/* Autres ouvrages du même auteur */}
-      {sameAuthorBooks.length > 0 && (
-        <section className="mt-16 pt-12 border-t border-[#A77CC3]/15">
-          <h2 className="font-editorial text-2xl sm:text-3xl font-bold text-[#24212B] mb-8">
-            Autres ouvrages de {book.author.name}
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {sameAuthorBooks.map((b) => (
-              <BookCard key={b.id} book={b} />
-            ))}
-          </div>
-        </section>
-      )}
+        {/* Glass Pill Breadcrumbs */}
+        <nav
+          aria-label="Fil d'Ariane"
+          className="inline-flex flex-wrap items-center gap-1.5 rounded-full bg-white/85 backdrop-blur-md border border-[#A77CC3]/18 px-4 py-1.5 text-xs text-[#625B70] mb-8 shadow-2xs"
+        >
+          <Link href="/" className="hover:text-[#6D478E] transition">
+            Accueil
+          </Link>
+          <ChevronRight className="w-3.5 h-3.5 text-[#A77CC3]" />
+          <Link href="/boutique" className="hover:text-[#6D478E] transition">
+            Boutique
+          </Link>
+          <ChevronRight className="w-3.5 h-3.5 text-[#A77CC3]" />
+          <Link
+            href={`/boutique?category=${encodeURIComponent(
+              book.category.slug
+            )}`}
+            className="hover:text-[#6D478E] transition"
+          >
+            {book.category.name}
+          </Link>
+          <ChevronRight className="w-3.5 h-3.5 text-[#A77CC3]" />
+          <span className="font-semibold text-[#1C1824] line-clamp-1">
+            {book.title}
+          </span>
+        </nav>
+
+        <BookDetailClient
+          book={{
+            ...book,
+            publishedDate: book.publishedDate
+              ? book.publishedDate.toISOString()
+              : null,
+          }}
+          initialFavorited={initialFavorited}
+        />
+
+        {/* Livres similaires */}
+        {similarBooks.length > 0 && (
+          <section className="mt-20 pt-14 border-t border-[#A77CC3]/16">
+            <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#8B61B0] mb-2">
+              Dans le même univers
+            </p>
+            <h2 className="font-editorial text-2xl sm:text-3xl font-bold text-[#1C1824] mb-8">
+              Livres similaires dans la collection
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              {similarBooks.map((b) => (
+                <BookCard key={b.id} book={b} />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Autres ouvrages du même auteur */}
+        {sameAuthorBooks.length > 0 && (
+          <section className="mt-16 pt-14 border-t border-[#A77CC3]/16">
+            <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#8B61B0] mb-2">
+              Bibliographie
+            </p>
+            <h2 className="font-editorial text-2xl sm:text-3xl font-bold text-[#1C1824] mb-8">
+              Autres ouvrages de {book.author.name}
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              {sameAuthorBooks.map((b) => (
+                <BookCard key={b.id} book={b} />
+              ))}
+            </div>
+          </section>
+        )}
+      </div>
     </div>
   );
 }

@@ -14,12 +14,14 @@ export default async function HomePage() {
   let bestSellers: Parameters<typeof HomeShowcase>[0]["bestSellers"] = [];
   let editorialBooks: Parameters<typeof HomeShowcase>[0]["editorialBooks"] = [];
   let categories: Parameters<typeof HomeShowcase>[0]["categories"] = [];
+  let totalBooksCount = 0;
 
   try {
-    const [newest, best, featured, cats] = await Promise.all([
+    const [totalCount, newest, best, featured, cats] = await Promise.all([
+      prisma.book.count({ where: { status: "PUBLISHED", deletedAt: null } }),
       prisma.book.findMany({
         where: { status: "PUBLISHED", deletedAt: null },
-        orderBy: { createdAt: "desc" },
+        orderBy: [{ isFeatured: "desc" }, { createdAt: "desc" }],
         take: 8,
         include: {
           author: { select: { name: true, slug: true } },
@@ -28,7 +30,11 @@ export default async function HomePage() {
       }),
       prisma.book.findMany({
         where: { status: "PUBLISHED", deletedAt: null },
-        orderBy: [{ salesCount: "desc" }, { isFeatured: "desc" }, { createdAt: "desc" }],
+        orderBy: [
+          { salesCount: "desc" },
+          { isFeatured: "desc" },
+          { createdAt: "desc" },
+        ],
         take: 4,
         include: {
           author: { select: { name: true, slug: true } },
@@ -49,12 +55,15 @@ export default async function HomePage() {
         orderBy: [{ displayOrder: "asc" }, { name: "asc" }],
         include: {
           _count: {
-            select: { books: { where: { status: "PUBLISHED", deletedAt: null } } },
+            select: {
+              books: { where: { status: "PUBLISHED", deletedAt: null } },
+            },
           },
         },
       }),
     ]);
 
+    totalBooksCount = totalCount;
     newestBooks = newest;
     bestSellers = best;
     editorialBooks = featured.length > 0 ? featured : newest.slice(0, 4);
@@ -63,11 +72,18 @@ export default async function HomePage() {
     console.warn("[HomePage] Base MySQL non initialisée ou inaccessible :", err);
   }
 
+  const orbitingCovers = (
+    editorialBooks.length > 0 ? editorialBooks : newestBooks
+  )
+    .map((b) => b.coverImageUrl)
+    .slice(0, 5);
+
   return (
     <>
-      <CinematicIntro />
+      <CinematicIntro bookCovers={orbitingCovers} />
       <HomeShowcase
         settings={settings}
+        totalBooksCount={totalBooksCount}
         newestBooks={newestBooks}
         bestSellers={bestSellers}
         editorialBooks={editorialBooks}
