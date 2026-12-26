@@ -13,6 +13,5 @@ export const prisma =
         : ["error"],
   });
 
-if (process.env.NODE_ENV !== "production") {
-  globalForPrisma.prisma = prisma;
-}
+// Keep a single shared PrismaClient across hot reloads & Node workers (Hostinger connection limit friendly)
+globalForPrisma.prisma = prisma;

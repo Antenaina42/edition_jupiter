@@ -25,3 +25,6 @@ next-env.d.ts
 # user uploads (keep demo assets)
 public/uploads/custom/*
 !public/uploads/custom/.gitkeep
+
+# database dumps (keep private, never push to git)
+*.sql

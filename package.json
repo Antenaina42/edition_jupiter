@@ -5,7 +5,8 @@
   "main": "index.js",
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "postinstall": "prisma generate",
+    "build": "prisma generate && next build",
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
@@ -32,6 +33,7 @@
     "framer-motion": "^14.14.0",
     "jose": "^6.2.17",
     "lucide-react": "^1.74.0",
+    "mysql2": "^3.27.0",
     "next": "^15.5.29",
     "nodemailer": "^10.6.0",
     "react": "^19.3.1",
