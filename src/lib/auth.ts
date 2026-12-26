@@ -246,11 +246,33 @@ export async function logAdminAction(params: {
 export function verifySameOrigin(request: Request): boolean {
   const origin = request.headers.get("origin");
   if (!origin) return true; // Same-origin or server-to-server without Origin header
+
+  const allowedHosts = new Set<string>();
   const host = request.headers.get("host");
-  if (!host) return true;
+  if (host) allowedHosts.add(host.trim().toLowerCase());
+
+  const forwardedHost = request.headers.get("x-forwarded-host");
+  if (forwardedHost) {
+    for (const part of forwardedHost.split(",")) {
+      const h = part.trim().toLowerCase();
+      if (h) allowedHosts.add(h);
+    }
+  }
+
+  const configuredSiteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (configuredSiteUrl) {
+    try {
+      allowedHosts.add(new URL(configuredSiteUrl).host.toLowerCase());
+    } catch {
+      // ignore invalid URL
+    }
+  }
+
+  if (allowedHosts.size === 0) return true;
+
   try {
     const parsedOrigin = new URL(origin);
-    return parsedOrigin.host === host;
+    return allowedHosts.has(parsedOrigin.host.toLowerCase());
   } catch {
     return false;
   }

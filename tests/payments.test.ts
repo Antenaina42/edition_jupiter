@@ -80,6 +80,121 @@ describe("Payment Providers & Security", () => {
     expect(missingSigResult.valid).toBe(false);
   });
 
+  it("PapiProvider vérifie le format officiel X-Papi-Signature t=...,v1=... (avec rotation de clé)", async () => {
+    const secret = "papi-signing-secret-prod";
+    process.env.PAPI_WEBHOOK_SECRET = secret;
+
+    const payload = JSON.stringify({
+      paymentStatus: "SUCCESS",
+      amount: 40000,
+      currency: "MGA",
+      merchantPaymentReference: "JUP-HOSTED-001",
+      paymentReference: "papi-link-uuid-777",
+    });
+
+    const ts = "1757750400";
+    const validV1 = crypto
+      .createHmac("sha256", secret)
+      .update(`${ts}.${payload}`, "utf8")
+      .digest("hex");
+
+    const papi = new PapiProvider();
+    const okResult = await papi.verifyWebhook(
+      payload,
+      new Headers({
+        "x-papi-signature": `t=${ts},v1=deadbeef,v1=${validV1}`,
+      })
+    );
+
+    expect(okResult.valid).toBe(true);
+    expect(okResult.status).toBe("SUCCESS");
+    expect(okResult.transactionRef).toBe("JUP-HOSTED-001");
+    expect(okResult.amountMinor).toBe(40000);
+
+    const tamperedResult = await papi.verifyWebhook(
+      payload,
+      new Headers({
+        "x-papi-signature": `t=${ts},v1=${"a".repeat(validV1.length)}`,
+      })
+    );
+    expect(tamperedResult.valid).toBe(false);
+  });
+
+  it("PapiProvider utilise la vérification serveur-à-serveur si PAPI_WEBHOOK_SECRET est vide", async () => {
+    process.env.PAPI_WEBHOOK_SECRET = "";
+    process.env.PAPI_API_KEY = "psk_test_lookup";
+
+    const payload = JSON.stringify({
+      paymentStatus: "SUCCESS",
+      amount: 25000,
+      currency: "MGA",
+      merchantReference: "JUP-SYNC-001",
+      paymentReference: "papi-sync-ref-1",
+    });
+
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          paymentStatus: "SUCCESS",
+          amount: 25000,
+          currency: "MGA",
+          merchantReference: "JUP-SYNC-001",
+          paymentReference: "papi-sync-ref-1",
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      )
+    );
+
+    const papi = new PapiProvider();
+    const res = await papi.verifyWebhook(payload, new Headers());
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(res.valid).toBe(true);
+    expect(res.status).toBe("SUCCESS");
+    expect(res.amountMinor).toBe(25000);
+  });
+
+  it("PapiProvider route ORANGE_MONEY via Hosted Checkout (/payment-links) pour gérer le code #144*3*3#", async () => {
+    process.env.PAPI_API_KEY = "papi-sandbox-key";
+    const papi = new PapiProvider();
+
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          paymentLink: "https://payment-form.papi.mg/om-link",
+          paymentReference: "papi-om-ref-999",
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } }
+      )
+    );
+
+    const res = await papi.initiate({
+      orderId: "ord_om",
+      orderNumber: "JUP-2026-00009",
+      amountMinor: 35000,
+      currency: "MGA",
+      method: "ORANGE_MONEY",
+      customerName: "Jean Rakoto",
+      customerEmail: "jean@example.com",
+      customerPhone: "0321234567",
+      transactionRef: "TX-OM-1",
+      description: "Commande Orange Money",
+      successUrl: "https://edition-jupiter.com/commande/confirmation/JUP-2026-00009",
+      failureUrl: "https://edition-jupiter.com/commande/paiement-echec/JUP-2026-00009",
+      notificationUrl: "https://edition-jupiter.com/api/payments/webhooks/papi",
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(String(url)).toMatch(/\/payment-links$/);
+    const sentBody = JSON.parse(String(init?.body)) as Record<string, unknown>;
+    expect(sentBody.provider).toBe("ORANGE_MONEY");
+    expect(sentBody.notificationUrl).toBe(
+      "https://edition-jupiter.com/api/payments/webhooks/papi"
+    );
+    expect(res.checkoutUrl).toBe("https://payment-form.papi.mg/om-link");
+  });
+
   it("PapiProvider rejette les montants inférieurs à 300 MGA et initie via API v1/payments", async () => {
     process.env.PAPI_API_KEY = "papi-sandbox-key";
     const papi = new PapiProvider();

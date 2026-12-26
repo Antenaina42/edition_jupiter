@@ -121,9 +121,22 @@ export async function POST(request: Request) {
       },
     });
 
+    const forwardedProto =
+      request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() || "https";
+    const forwardedHost =
+      request.headers.get("x-forwarded-host")?.split(",")[0]?.trim() ||
+      request.headers.get("host")?.trim();
+    const derivedOrigin = forwardedHost
+      ? `${forwardedHost.includes("localhost") ? "http" : forwardedProto}://${forwardedHost}`
+      : "";
+    const configuredSiteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(
+      /\/+$/,
+      ""
+    );
     const siteUrl =
-      process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, "") ||
-      "http://localhost:3000";
+      (configuredSiteUrl && !configuredSiteUrl.includes("localhost")
+        ? configuredSiteUrl
+        : derivedOrigin || configuredSiteUrl) || "http://localhost:3000";
 
     const webhookSlug = provider.name.toLowerCase();
 
