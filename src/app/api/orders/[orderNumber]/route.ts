@@ -65,7 +65,7 @@ export async function GET(
       latestPayment.status === "PENDING"
     ) {
       const papi = new PapiProvider();
-      if (papi.isAvailable()) {
+      if (await papi.isAvailableAsync()) {
         const preferHosted =
           latestPayment.method === "CARD_HOSTED" ||
           latestPayment.method === "ORANGE_MONEY";

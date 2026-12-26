@@ -3,6 +3,11 @@ import crypto from "crypto";
 import { PapiProvider } from "@/lib/payments/papi-provider";
 import { StripeProvider } from "@/lib/payments/stripe-provider";
 import { paymentService } from "@/lib/payments/payment-service";
+import {
+  decryptSecretValue,
+  encryptSecretValue,
+  maskSecretValue,
+} from "@/lib/payments/papi-config";
 
 describe("Payment Providers & Security", () => {
   const originalEnv = { ...process.env };
@@ -298,5 +303,14 @@ describe("Payment Providers & Security", () => {
     expect(methods.some((m) => m.method === "ORANGE_MONEY")).toBe(true);
     expect(methods.some((m) => m.method === "AIRTEL_MONEY")).toBe(true);
     expect(methods.some((m) => m.method === "CARD_HOSTED")).toBe(true);
+  });
+
+  it("papi-config chiffre et masque correctement les clés secrètes AES-256-GCM", () => {
+    const raw = "psk_26e117f8f118c01653eba3e2144371f78531100971fc4378429dc92511332b78";
+    const encrypted = encryptSecretValue(raw);
+    expect(encrypted.startsWith("enc:v1:")).toBe(true);
+    expect(encrypted).not.toContain(raw);
+    expect(decryptSecretValue(encrypted)).toBe(raw);
+    expect(maskSecretValue(raw)).toBe("psk_26e1••••••••2b78");
   });
 });

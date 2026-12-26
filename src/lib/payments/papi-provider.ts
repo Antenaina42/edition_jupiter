@@ -8,6 +8,10 @@ import type {
   WebhookVerificationResult,
 } from "./types";
 import { validateMalagasyPhone } from "../validation";
+import {
+  getEffectivePapiConfig,
+  type EffectivePapiConfig,
+} from "./papi-config";
 
 function mapPapiMethod(method: PaymentMethodType): string {
   switch (method) {
@@ -34,7 +38,11 @@ function mapPapiStatus(status?: string): UnifiedPaymentStatus {
   ) {
     return "SUCCESS";
   }
-  if (normalized === "FAILED" || normalized === "ERROR" || normalized === "REJECTED") {
+  if (
+    normalized === "FAILED" ||
+    normalized === "ERROR" ||
+    normalized === "REJECTED"
+  ) {
     return "FAILED";
   }
   if (
@@ -68,7 +76,10 @@ function timingSafeHexEqual(expectedHex: string, receivedHex: string): boolean {
   const b = receivedHex.trim().toLowerCase();
   if (!a || a.length !== b.length) return false;
   try {
-    return crypto.timingSafeEqual(Buffer.from(a, "utf8"), Buffer.from(b, "utf8"));
+    return crypto.timingSafeEqual(
+      Buffer.from(a, "utf8"),
+      Buffer.from(b, "utf8")
+    );
   } catch {
     return false;
   }
@@ -77,24 +88,18 @@ function timingSafeHexEqual(expectedHex: string, receivedHex: string): boolean {
 export class PapiProvider implements PaymentProvider {
   readonly name = "PAPI" as const;
 
-  private get apiKey(): string {
+  private get envApiKey(): string {
     return process.env.PAPI_API_KEY?.trim() ?? "";
-  }
-
-  private get webhookSecret(): string {
-    return process.env.PAPI_WEBHOOK_SECRET?.trim() ?? "";
-  }
-
-  private get baseUrl(): string {
-    return (
-      process.env.PAPI_API_BASE_URL?.trim().replace(/\/+$/, "") ||
-      "https://app.papi.mg/engine/api"
-    );
   }
 
   isAvailable(): boolean {
     const enabled = (process.env.PAPI_ENABLED ?? "true").toLowerCase() === "true";
-    return enabled && Boolean(this.apiKey);
+    return enabled && Boolean(this.envApiKey);
+  }
+
+  async isAvailableAsync(): Promise<boolean> {
+    const cfg = await getEffectivePapiConfig();
+    return cfg.enabled && Boolean(cfg.apiKey);
   }
 
   isEnabledInConfig(): boolean {
@@ -111,9 +116,10 @@ export class PapiProvider implements PaymentProvider {
   }
 
   async initiate(input: PaymentInitiationInput): Promise<PaymentInitiationResult> {
-    if (!this.apiKey) {
+    const cfg = await getEffectivePapiConfig();
+    if (!cfg.enabled || !cfg.apiKey) {
       throw new Error(
-        "Passerelle Papi non configurée : renseignez PAPI_API_KEY dans les variables d'environnement."
+        "Passerelle Papi non configurée : renseignez PAPI_API_KEY dans les variables serveur ou dans /admin/parametres."
       );
     }
 
@@ -150,16 +156,19 @@ export class PapiProvider implements PaymentProvider {
         provider: papiProvider,
       };
 
-      const res = await fetch(`${this.baseUrl}/payment-links`, {
+      const res = await fetch(`${cfg.baseUrl}/payment-links`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Token: this.apiKey,
+          Token: cfg.apiKey,
         },
         body: JSON.stringify(linkPayload),
       });
 
-      const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+      const json = (await res.json().catch(() => ({}))) as Record<
+        string,
+        unknown
+      >;
       if (!res.ok) {
         const message =
           (json.message as string) ||
@@ -211,16 +220,19 @@ export class PapiProvider implements PaymentProvider {
       phoneNumber: phone,
     };
 
-    const res = await fetch(`${this.baseUrl}/v1/payments`, {
+    const res = await fetch(`${cfg.baseUrl}/v1/payments`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Token: this.apiKey,
+        Token: cfg.apiKey,
       },
       body: JSON.stringify(mmPayload),
     });
 
-    const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+    const json = (await res.json().catch(() => ({}))) as Record<
+      string,
+      unknown
+    >;
     if (!res.ok) {
       const message =
         (json.message as string) ||
@@ -254,11 +266,11 @@ export class PapiProvider implements PaymentProvider {
 
   /**
    * Authoritative server-to-server lookup against Papi API using Token: PAPI_API_KEY.
-   * Recommended by docs.papi.mg to double-check status & amount directly with Papi.
    */
   async fetchAuthoritativeStatus(
     reference: string,
-    preferHostedLink = false
+    preferHostedLink = false,
+    overrideConfig?: EffectivePapiConfig
   ): Promise<{
     found: boolean;
     status?: UnifiedPaymentStatus;
@@ -268,18 +280,19 @@ export class PapiProvider implements PaymentProvider {
     transactionRef?: string;
     rawPayload?: Record<string, unknown>;
   }> {
-    if (!this.apiKey || !reference) {
+    const cfg = overrideConfig ?? (await getEffectivePapiConfig());
+    if (!cfg.apiKey || !reference) {
       return { found: false };
     }
 
     const endpoints = preferHostedLink
       ? [
-          `${this.baseUrl}/payment-links/${encodeURIComponent(reference)}`,
-          `${this.baseUrl}/v1/payments/${encodeURIComponent(reference)}`,
+          `${cfg.baseUrl}/payment-links/${encodeURIComponent(reference)}`,
+          `${cfg.baseUrl}/v1/payments/${encodeURIComponent(reference)}`,
         ]
       : [
-          `${this.baseUrl}/v1/payments/${encodeURIComponent(reference)}`,
-          `${this.baseUrl}/payment-links/${encodeURIComponent(reference)}`,
+          `${cfg.baseUrl}/v1/payments/${encodeURIComponent(reference)}`,
+          `${cfg.baseUrl}/payment-links/${encodeURIComponent(reference)}`,
         ];
 
     for (const endpoint of endpoints) {
@@ -288,7 +301,7 @@ export class PapiProvider implements PaymentProvider {
           method: "GET",
           headers: {
             Accept: "application/json",
-            Token: this.apiKey,
+            Token: cfg.apiKey,
           },
           cache: "no-store",
         });
@@ -343,12 +356,15 @@ export class PapiProvider implements PaymentProvider {
     return { found: false };
   }
 
-  private verifySignatureHeader(rawBody: string, signatureHeader: string): boolean {
+  private verifySignatureHeader(
+    rawBody: string,
+    signatureHeader: string,
+    webhookSecret: string
+  ): boolean {
     const trimmed = signatureHeader.trim();
-    if (!trimmed || !this.webhookSecret) return false;
+    if (!trimmed || !webhookSecret) return false;
 
     // 1. Official Papi format: "t=<timestamp>,v1=<hex>[,v1=<rotated_hex>]"
-    // Signed message: `${timestamp}.${rawBody}`
     if (trimmed.includes("t=") && trimmed.includes("v1=")) {
       const parts = trimmed.split(",").map((p) => p.trim());
       const tPart = parts.find((p) => p.startsWith("t="));
@@ -360,7 +376,7 @@ export class PapiProvider implements PaymentProvider {
 
       const signedPayload = `${timestamp}.${rawBody}`;
       const expectedHex = crypto
-        .createHmac("sha256", this.webhookSecret)
+        .createHmac("sha256", webhookSecret)
         .update(signedPayload, "utf8")
         .digest("hex");
 
@@ -370,7 +386,7 @@ export class PapiProvider implements PaymentProvider {
     // 2. Fallback raw hex or "sha256=<hex>" over rawBody
     const cleanSignature = trimmed.replace(/^sha256=/i, "").trim();
     const expectedHex = crypto
-      .createHmac("sha256", this.webhookSecret)
+      .createHmac("sha256", webhookSecret)
       .update(rawBody, "utf8")
       .digest("hex");
 
@@ -392,6 +408,8 @@ export class PapiProvider implements PaymentProvider {
       };
     }
 
+    const cfg = await getEffectivePapiConfig();
+
     const transactionRef =
       (payload.merchantReference as string) ||
       (payload.merchantPaymentReference as string) ||
@@ -400,7 +418,7 @@ export class PapiProvider implements PaymentProvider {
 
     const providerRef = (payload.paymentReference as string) || undefined;
 
-    if (this.webhookSecret) {
+    if (cfg.webhookSecret) {
       const signatureHeader =
         headers.get("x-papi-signature") || headers.get("X-Papi-Signature") || "";
       if (!signatureHeader) {
@@ -412,7 +430,7 @@ export class PapiProvider implements PaymentProvider {
         };
       }
 
-      if (!this.verifySignatureHeader(rawBody, signatureHeader)) {
+      if (!this.verifySignatureHeader(rawBody, signatureHeader, cfg.webhookSecret)) {
         return {
           valid: false,
           provider: this.name,
@@ -448,11 +466,9 @@ export class PapiProvider implements PaymentProvider {
       };
     }
 
-    // If PAPI_WEBHOOK_SECRET is not configured yet, NEVER trust the raw webhook body:
-    // perform an authoritative server-to-server verification against Papi API using PAPI_API_KEY.
     const lookupRef = providerRef || transactionRef;
-    if (this.apiKey && lookupRef) {
-      const remote = await this.fetchAuthoritativeStatus(lookupRef, false);
+    if (cfg.apiKey && lookupRef) {
+      const remote = await this.fetchAuthoritativeStatus(lookupRef, false, cfg);
       if (remote.found && remote.status) {
         return {
           valid: true,
@@ -471,7 +487,8 @@ export class PapiProvider implements PaymentProvider {
     return {
       valid: false,
       provider: this.name,
-      reason: "PAPI_WEBHOOK_SECRET manquant côté serveur et vérification distante impossible",
+      reason:
+        "PAPI_WEBHOOK_SECRET manquant côté serveur et vérification distante impossible",
       rawPayload: payload,
     };
   }

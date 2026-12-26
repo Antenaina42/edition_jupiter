@@ -1,14 +1,39 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { CheckCircle2, Save, ShieldCheck, Upload } from "lucide-react";
+import {
+  CheckCircle2,
+  KeyRound,
+  Lock,
+  Save,
+  ShieldCheck,
+  Upload,
+} from "lucide-react";
 import type { SiteSettingsBundle } from "@/lib/settings";
 import type { PublicPaymentMethodOption } from "@/lib/payments/payment-service";
+import type { MaskedPapiConfigSummary } from "@/lib/payments/papi-config";
 import { PaymentMethodLogo } from "@/components/payments/PaymentMethodLogo";
 
 export default function AdminParametresPage() {
   const [settings, setSettings] = useState<SiteSettingsBundle | null>(null);
-  const [paymentMethods, setPaymentMethods] = useState<PublicPaymentMethodOption[]>([]);
+  const [paymentMethods, setPaymentMethods] = useState<
+    PublicPaymentMethodOption[]
+  >([]);
+  const [papiConfig, setPapiConfig] = useState<MaskedPapiConfigSummary | null>(
+    null
+  );
+  const [canManagePaymentSecrets, setCanManagePaymentSecrets] = useState(false);
+
+  const [papiApiKeyInput, setPapiApiKeyInput] = useState("");
+  const [papiWebhookInput, setPapiWebhookInput] = useState("");
+  const [papiBaseUrlInput, setPapiBaseUrlInput] = useState(
+    "https://app.papi.mg/engine/api"
+  );
+  const [papiEnabledInput, setPapiEnabledInput] = useState(true);
+  const [savingPapi, setSavingPapi] = useState(false);
+  const [papiSavedMsg, setPapiSavedMsg] = useState("");
+  const [papiErrorMsg, setPapiErrorMsg] = useState("");
+
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
@@ -18,9 +43,17 @@ export default function AdminParametresPage() {
         const d = (await res.json()) as {
           settings: SiteSettingsBundle;
           paymentMethods: PublicPaymentMethodOption[];
+          papiConfig?: MaskedPapiConfigSummary | null;
+          canManagePaymentSecrets?: boolean;
         };
         setSettings(d.settings);
         setPaymentMethods(d.paymentMethods);
+        if (d.papiConfig) {
+          setPapiConfig(d.papiConfig);
+          setPapiBaseUrlInput(d.papiConfig.baseUrl);
+          setPapiEnabledInput(d.papiConfig.enabled);
+        }
+        setCanManagePaymentSecrets(Boolean(d.canManagePaymentSecrets));
       }
     })();
   }, []);
@@ -35,6 +68,48 @@ export default function AdminParametresPage() {
       body: JSON.stringify({ group: "GENERAL", updates: settings }),
     });
     if (res.ok) setSaved(true);
+  };
+
+  const handleSavePapiKeys = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPapiSavedMsg("");
+    setPapiErrorMsg("");
+    setSavingPapi(true);
+    try {
+      const res = await fetch("/api/admin/settings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          group: "PAYMENT_SECRETS",
+          papiConfig: {
+            apiKey: papiApiKeyInput.trim() || undefined,
+            webhookSecret: papiWebhookInput.trim() || undefined,
+            baseUrl: papiBaseUrlInput.trim() || "https://app.papi.mg/engine/api",
+            enabled: papiEnabledInput,
+          },
+        }),
+      });
+      const d = (await res.json()) as {
+        papiConfig?: MaskedPapiConfigSummary;
+        paymentMethods?: PublicPaymentMethodOption[];
+        error?: string;
+      };
+      if (!res.ok) {
+        setPapiErrorMsg(d.error || "Erreur lors de l'enregistrement des clés.");
+        return;
+      }
+      if (d.papiConfig) setPapiConfig(d.papiConfig);
+      if (d.paymentMethods) setPaymentMethods(d.paymentMethods);
+      setPapiApiKeyInput("");
+      setPapiWebhookInput("");
+      setPapiSavedMsg(
+        "Clés Papi.mg chiffrées et activées immédiatement sur la boutique !"
+      );
+    } catch {
+      setPapiErrorMsg("Erreur réseau.");
+    } finally {
+      setSavingPapi(false);
+    }
   };
 
   const handleLogoUpload = async (file: File) => {
@@ -198,51 +273,172 @@ export default function AdminParametresPage() {
         </button>
       </form>
 
-      {/* Payment Gateways Configuration Overview */}
-      <div className="rounded-2xl bg-white border border-[#A77CC3]/18 p-6 space-y-4">
-        <div className="flex items-center gap-2">
-          <ShieldCheck className="w-5 h-5 text-[#A77CC3]" />
-          <h2 className="font-editorial text-xl font-bold text-[#24212B]">
-            État des passerelles de paiement (.env serveur)
-          </h2>
+      {/* Payment Gateways Configuration & Encrypted SUPER_ADMIN Vault */}
+      <div className="rounded-2xl bg-white border border-[#A77CC3]/18 p-6 space-y-5 shadow-2xs">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="w-5 h-5 text-[#A77CC3]" />
+            <h2 className="font-editorial text-xl font-bold text-[#24212B]">
+              Passerelle de paiement Papi.mg
+            </h2>
+          </div>
+          {papiConfig && (
+            <span
+              className={`rounded-full px-3 py-1 text-[11px] font-bold ${
+                papiConfig.apiKeyConfigured
+                  ? "bg-emerald-50 text-emerald-700"
+                  : "bg-amber-50 text-amber-700"
+              }`}
+            >
+              Source active :{" "}
+              {papiConfig.source === "env"
+                ? "Variables serveur (.env / Hostinger)"
+                : papiConfig.source === "database"
+                ? "Coffre chiffré MySQL"
+                : "Aucune clé configurée"}
+            </span>
+          )}
         </div>
-        <p className="text-xs text-[#5F596E]">
-          Pour des raisons de sécurité, les clés secrètes API et secrets webhooks se configurent exclusivement dans le fichier <code>.env</code> côté serveur.
-        </p>
+
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {paymentMethods
             .filter((pm) => pm.method !== "STRIPE_CARD" || pm.configured)
             .map((pm) => (
-            <div
-              key={pm.method}
-              className="rounded-xl bg-[#FAF9FD] border border-[#A77CC3]/15 p-4 flex items-center justify-between gap-3"
-            >
-              <div className="flex items-center gap-3">
-                <PaymentMethodLogo method={pm.method} size="md" />
-                <div>
-                  <p className="text-xs font-bold text-[#24212B]">{pm.label}</p>
-                  <p className="text-[11px] text-[#5F596E]">
-                    Fournisseur : {pm.provider}
-                  </p>
-                  {pm.disabledReason && (
-                    <p className="text-[11px] text-amber-700 mt-0.5">
-                      {pm.disabledReason}
-                    </p>
-                  )}
-                </div>
-              </div>
-              <span
-                className={`rounded-full px-2.5 py-1 text-[10px] font-bold shrink-0 ${
-                  pm.configured
-                    ? "bg-emerald-50 text-emerald-700"
-                    : "bg-amber-50 text-amber-700"
-                }`}
+              <div
+                key={pm.method}
+                className="rounded-xl bg-[#FAF9FD] border border-[#A77CC3]/15 p-4 flex items-center justify-between gap-3"
               >
-                {pm.configured ? "Prêt" : "Clé manquante / Off"}
-              </span>
-            </div>
-          ))}
+                <div className="flex items-center gap-3">
+                  <PaymentMethodLogo method={pm.method} size="md" />
+                  <div>
+                    <p className="text-xs font-bold text-[#24212B]">
+                      {pm.label}
+                    </p>
+                    <p className="text-[11px] text-[#5F596E]">
+                      Fournisseur : {pm.provider}
+                    </p>
+                    {pm.disabledReason && (
+                      <p className="text-[11px] text-amber-700 mt-0.5">
+                        {pm.disabledReason}
+                      </p>
+                    )}
+                  </div>
+                </div>
+                <span
+                  className={`rounded-full px-2.5 py-1 text-[10px] font-bold shrink-0 ${
+                    pm.configured
+                      ? "bg-emerald-50 text-emerald-700"
+                      : "bg-amber-50 text-amber-700"
+                  }`}
+                >
+                  {pm.configured ? "Prêt" : "Clé manquante / Off"}
+                </span>
+              </div>
+            ))}
         </div>
+
+        {canManagePaymentSecrets && (
+          <form
+            onSubmit={handleSavePapiKeys}
+            className="rounded-2xl bg-[#FAF9FD] border border-[#A77CC3]/22 p-5 space-y-4"
+          >
+            <div className="flex items-center gap-2">
+              <KeyRound className="w-4 h-4 text-[#A77CC3]" />
+              <h3 className="text-sm font-bold text-[#24212B]">
+                Configuration sécurisée des clés Papi.mg (SUPER ADMIN)
+              </h3>
+            </div>
+            <p className="text-xs text-[#5F596E]">
+              Les clés sont chiffrées côté serveur (AES-256-GCM) en base MySQL
+              et ne sont jamais exposées au navigateur. Laissez un champ vide
+              pour conserver la clé déjà enregistrée.
+            </p>
+
+            {papiSavedMsg && (
+              <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-2.5 text-xs font-semibold text-emerald-800 flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 shrink-0" /> {papiSavedMsg}
+              </div>
+            )}
+            {papiErrorMsg && (
+              <div className="rounded-xl bg-rose-50 border border-rose-200 px-4 py-2.5 text-xs font-semibold text-rose-700">
+                {papiErrorMsg}
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-semibold text-[#5F596E] mb-1">
+                  Clé API Papi.mg (<code>PAPI_API_KEY</code>)
+                </label>
+                <input
+                  type="password"
+                  autoComplete="off"
+                  value={papiApiKeyInput}
+                  onChange={(e) => setPapiApiKeyInput(e.target.value)}
+                  placeholder={
+                    papiConfig?.apiKeyConfigured
+                      ? `Enregistrée : ${papiConfig.apiKeyMasked}`
+                      : "psk_..."
+                  }
+                  className="w-full rounded-xl bg-white border border-[#A77CC3]/25 px-3.5 py-2 text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#5F596E] mb-1">
+                  Clé signature de paiement (<code>PAPI_WEBHOOK_SECRET</code>)
+                </label>
+                <input
+                  type="password"
+                  autoComplete="off"
+                  value={papiWebhookInput}
+                  onChange={(e) => setPapiWebhookInput(e.target.value)}
+                  placeholder={
+                    papiConfig?.webhookSecretConfigured
+                      ? `Enregistrée : ${papiConfig.webhookSecretMasked}`
+                      : "pwhsec_..."
+                  }
+                  className="w-full rounded-xl bg-white border border-[#A77CC3]/25 px-3.5 py-2 text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#5F596E] mb-1">
+                  URL de l&apos;API Papi.mg
+                </label>
+                <input
+                  type="url"
+                  value={papiBaseUrlInput}
+                  onChange={(e) => setPapiBaseUrlInput(e.target.value)}
+                  className="w-full rounded-xl bg-white border border-[#A77CC3]/25 px-3.5 py-2 text-sm"
+                />
+              </div>
+
+              <div className="flex items-end pb-1">
+                <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#24212B] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={papiEnabledInput}
+                    onChange={(e) => setPapiEnabledInput(e.target.checked)}
+                    className="accent-[#A77CC3] w-4 h-4"
+                  />
+                  Activer la passerelle Papi.mg sur la boutique
+                </label>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={savingPapi}
+              className="inline-flex items-center gap-2 rounded-full jupiter-gradient-bg px-6 py-2.5 text-xs font-semibold text-white cursor-pointer disabled:opacity-60"
+            >
+              <Lock className="w-3.5 h-3.5" />
+              {savingPapi
+                ? "Enregistrement sécurisé..."
+                : "Enregistrer et activer les clés Papi.mg"}
+            </button>
+          </form>
+        )}
       </div>
     </div>
   );

@@ -37,12 +37,15 @@ export async function POST(request: Request) {
 
     const data = parsed.data;
     const provider = paymentService.resolveProviderForMethod(data.paymentMethod);
+    const providerAvailable = await paymentService.isProviderAvailableAsync(
+      data.paymentMethod
+    );
 
-    if (!provider.isAvailable()) {
+    if (!providerAvailable) {
       const msg =
         data.paymentMethod === "STRIPE_CARD"
           ? "Stripe est désactivé pour les entreprises établies à Madagascar. Choisissez un autre moyen de paiement."
-          : `Le prestataire de paiement (${provider.name}) n'est pas encore configuré. Renseignez les clés API correspondantes dans .env.`;
+          : `Le prestataire de paiement (${provider.name}) n'est pas encore configuré. Renseignez les clés API dans /admin/parametres ou dans les variables d'environnement.`;
       return NextResponse.json({ error: msg }, { status: 422 });
     }
 

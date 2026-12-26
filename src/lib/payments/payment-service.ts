@@ -61,14 +61,21 @@ class PaymentService {
     return this.papi;
   }
 
-  getAvailablePaymentMethods(): PublicPaymentMethodOption[] {
-    const papiReady = this.papi.isAvailable();
+  async isProviderAvailableAsync(method: PaymentMethodType): Promise<boolean> {
+    const provider = this.resolveProviderForMethod(method);
+    if (provider === this.papi) {
+      return this.papi.isAvailableAsync();
+    }
+    return provider.isAvailable();
+  }
+
+  private buildPaymentMethodOptions(papiReady: boolean): PublicPaymentMethodOption[] {
     const mvolaReady = this.mvola.isAvailable() || papiReady;
     const orangeReady = this.orange.isAvailable() || papiReady;
     const airtelReady = this.airtel.isAvailable() || papiReady;
     const stripeReady = this.stripe.isAvailable();
 
-    const options: PublicPaymentMethodOption[] = [
+    return [
       {
         method: "MVOLA",
         label: "MVola",
@@ -79,31 +86,33 @@ class PaymentService {
         requiresPhone: true,
         disabledReason: mvolaReady
           ? undefined
-          : "Passerelle Papi/MVola en attente de clé API (.env)",
+          : "Passerelle Papi/MVola en attente de clé API (Paramètres admin ou .env)",
       },
       {
         method: "ORANGE_MONEY",
         label: "Orange Money",
-        description: "Règlement sécurisé avec votre compte Orange Money Madagascar",
+        description:
+          "Règlement sécurisé avec votre compte Orange Money Madagascar",
         provider: this.orange.isAvailable() ? "ORANGE_MONEY" : "PAPI",
         available: true,
         configured: orangeReady,
         requiresPhone: true,
         disabledReason: orangeReady
           ? undefined
-          : "Passerelle Papi/Orange Money en attente de clé API (.env)",
+          : "Passerelle Papi/Orange Money en attente de clé API (Paramètres admin ou .env)",
       },
       {
         method: "AIRTEL_MONEY",
         label: "Airtel Money",
-        description: "Règlement mobile rapide avec Airtel Money Madagascar",
+        description:
+          "Règlement mobile rapide avec Airtel Money Madagascar",
         provider: this.airtel.isAvailable() ? "AIRTEL_MONEY" : "PAPI",
         available: true,
         configured: airtelReady,
         requiresPhone: true,
         disabledReason: airtelReady
           ? undefined
-          : "Passerelle Papi/Airtel Money en attente de clé API (.env)",
+          : "Passerelle Papi/Airtel Money en attente de clé API (Paramètres admin ou .env)",
       },
       {
         method: "CARD_HOSTED",
@@ -116,7 +125,7 @@ class PaymentService {
         requiresPhone: false,
         disabledReason: papiReady
           ? undefined
-          : "Passerelle Papi Hosted Checkout en attente de clé API (.env)",
+          : "Passerelle Papi Hosted Checkout en attente de clé API (Paramètres admin ou .env)",
       },
       {
         method: "STRIPE_CARD",
@@ -132,8 +141,15 @@ class PaymentService {
           : "Indisponible pour une entreprise établie directement à Madagascar",
       },
     ];
+  }
 
-    return options;
+  getAvailablePaymentMethods(): PublicPaymentMethodOption[] {
+    return this.buildPaymentMethodOptions(this.papi.isAvailable());
+  }
+
+  async getAvailablePaymentMethodsAsync(): Promise<PublicPaymentMethodOption[]> {
+    const papiReady = await this.papi.isAvailableAsync();
+    return this.buildPaymentMethodOptions(papiReady);
   }
 
   async initiatePayment(

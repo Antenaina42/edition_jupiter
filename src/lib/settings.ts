@@ -98,11 +98,14 @@ export const DEFAULT_SITE_SETTINGS: SiteSettingsBundle = {
 
 export async function getSiteSettings(): Promise<SiteSettingsBundle> {
   try {
-    const rows = await prisma.siteSetting.findMany();
+    const rows = await prisma.siteSetting.findMany({
+      where: { group: { not: "PAYMENT_SECRETS" } },
+    });
     if (!rows.length) return DEFAULT_SITE_SETTINGS;
 
     const merged: Record<string, unknown> = { ...DEFAULT_SITE_SETTINGS };
     for (const row of rows) {
+      if (row.key.startsWith("papi_secret_")) continue;
       merged[row.key] = row.value;
     }
     return merged as unknown as SiteSettingsBundle;

@@ -1,37 +1,107 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { logAdminAction, requireAdmin, verifySameOrigin } from "@/lib/auth";
+import {
+  hasPermission,
+  logAdminAction,
+  requireAdmin,
+  verifySameOrigin,
+} from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/constants";
 import { getSiteSettings } from "@/lib/settings";
 import { paymentService } from "@/lib/payments/payment-service";
+import {
+  getMaskedPapiConfigSummary,
+  PAYMENT_SECRETS_GROUP,
+  savePapiConfigToDb,
+} from "@/lib/payments/papi-config";
 import { getClientIp } from "@/lib/rate-limit";
 
+export const dynamic = "force-dynamic";
+
 export async function GET() {
-  const { errorResponse } = await requireAdmin(PERMISSIONS.CONTENT_MANAGE);
+  const { user, errorResponse } = await requireAdmin(PERMISSIONS.CONTENT_MANAGE);
   if (errorResponse) return errorResponse;
 
-  const settings = await getSiteSettings();
-  const paymentMethods = paymentService.getAvailablePaymentMethods();
-  return NextResponse.json({ settings, paymentMethods });
+  const canManageSecrets = hasPermission(user, PERMISSIONS.SETTINGS_MANAGE);
+  const [settings, paymentMethods, papiConfig] = await Promise.all([
+    getSiteSettings(),
+    paymentService.getAvailablePaymentMethodsAsync(),
+    canManageSecrets ? getMaskedPapiConfigSummary() : Promise.resolve(null),
+  ]);
+
+  return NextResponse.json({
+    settings,
+    paymentMethods,
+    papiConfig,
+    canManagePaymentSecrets: canManageSecrets,
+  });
 }
 
 export async function PUT(request: Request) {
   if (!verifySameOrigin(request)) {
-    return NextResponse.json({ error: "Origine non autorisée." }, { status: 403 });
+    return NextResponse.json(
+      { error: "Origine non autorisée." },
+      { status: 403 }
+    );
   }
-
-  const { user, errorResponse } = await requireAdmin(PERMISSIONS.CONTENT_MANAGE);
-  if (errorResponse) return errorResponse;
 
   try {
     const body = (await request.json()) as {
       updates?: Record<string, unknown>;
       group?: string;
+      papiConfig?: {
+        apiKey?: string;
+        webhookSecret?: string;
+        baseUrl?: string;
+        enabled?: boolean;
+      };
     };
+
+    // Dedicated SUPER_ADMIN path for encrypted Papi.mg gateway credentials
+    if (body.group === PAYMENT_SECRETS_GROUP && body.papiConfig) {
+      const { user, errorResponse } = await requireAdmin(
+        PERMISSIONS.SETTINGS_MANAGE
+      );
+      if (errorResponse) return errorResponse;
+
+      const updatedSummary = await savePapiConfigToDb({
+        apiKey: body.papiConfig.apiKey,
+        webhookSecret: body.papiConfig.webhookSecret,
+        baseUrl: body.papiConfig.baseUrl,
+        enabled: body.papiConfig.enabled,
+      });
+
+      await logAdminAction({
+        adminUserId: user.id,
+        action: "PAYMENT_CONFIG_UPDATE",
+        entityType: "SiteSetting",
+        details: {
+          provider: "PAPI",
+          apiKeyUpdated: Boolean(body.papiConfig.apiKey?.trim()),
+          webhookSecretUpdated: Boolean(body.papiConfig.webhookSecret?.trim()),
+          enabled: updatedSummary.enabled,
+        },
+        ipAddress: getClientIp(request.headers),
+      });
+
+      const paymentMethods =
+        await paymentService.getAvailablePaymentMethodsAsync();
+      return NextResponse.json({
+        papiConfig: updatedSummary,
+        paymentMethods,
+      });
+    }
+
+    const { user, errorResponse } = await requireAdmin(
+      PERMISSIONS.CONTENT_MANAGE
+    );
+    if (errorResponse) return errorResponse;
+
     const updates = body.updates ?? {};
     const group = body.group || "GENERAL";
 
     for (const [key, value] of Object.entries(updates)) {
+      if (key.startsWith("papi_secret_")) continue;
       await prisma.siteSetting.upsert({
         where: { key },
         update: { value: value as object, group },
