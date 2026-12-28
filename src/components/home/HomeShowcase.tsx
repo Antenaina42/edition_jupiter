@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import Image from "next/image";
+import dynamic from "next/dynamic";
 import { motion } from "framer-motion";
 import {
   ArrowRight,
@@ -17,12 +18,32 @@ import {
   Sparkles,
   Star,
 } from "lucide-react";
-import { JupiterUniverse3D } from "@/components/three/JupiterUniverse3D";
 import { Tilt3DCard } from "@/components/three/Tilt3DCard";
 import { Book3DPreview } from "@/components/three/Book3DPreview";
 import { BookCard, type BookCardData } from "@/components/books/BookCard";
 import type { SiteSettingsBundle } from "@/lib/settings";
 import { formatMGA } from "@/lib/constants";
+
+const JupiterUniverse3D = dynamic(
+  () =>
+    import("@/components/three/JupiterUniverse3D").then(
+      (mod) => mod.JupiterUniverse3D
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="w-full h-full flex items-center justify-center">
+        <div
+          className="w-56 h-56 sm:w-72 sm:h-72 rounded-full animate-pulse shadow-[0_30px_80px_-20px_rgba(167,124,195,0.45)]"
+          style={{
+            background:
+              "radial-gradient(circle at 35% 30%, #FFFFFF 0%, #E6A6C8 34%, #B9A1E6 68%, #8B61B0 100%)",
+          }}
+        />
+      </div>
+    ),
+  }
+);
 
 interface CategoryCard {
   id: string;
@@ -102,13 +123,8 @@ export function HomeShowcase({
 
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
-            {/* Left Editorial Typography Column */}
-            <motion.div
-              initial={{ opacity: 0, y: 24 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
-              className="lg:col-span-6 space-y-6"
-            >
+            {/* Left Editorial Typography Column — immediate 0ms LCP paint */}
+            <div className="lg:col-span-6 space-y-6">
               <div className="inline-flex items-center gap-2 rounded-full jupiter-glass px-4 py-1.5">
                 <span className="w-2 h-2 rounded-full jupiter-gradient-bg animate-pulse" />
                 <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#6D478E]">
@@ -184,7 +200,7 @@ export function HomeShowcase({
                   </p>
                 </div>
               </div>
-            </motion.div>
+            </div>
 
             {/* Right Column — Full Interactive WebGL 3D Jupiter Universe */}
             <motion.div

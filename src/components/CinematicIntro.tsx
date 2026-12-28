@@ -1,11 +1,19 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import Image from "next/image";
 import { ArrowRight, Sparkles, X } from "lucide-react";
-import { JupiterUniverse3D } from "@/components/three/JupiterUniverse3D";
 import { useStore } from "@/components/providers/StoreProvider";
+
+const JupiterUniverse3D = dynamic(
+  () =>
+    import("@/components/three/JupiterUniverse3D").then(
+      (mod) => mod.JupiterUniverse3D
+    ),
+  { ssr: false }
+);
 
 const INTRO_SEEN_KEY = "jupiter_v2_intro_seen";
 

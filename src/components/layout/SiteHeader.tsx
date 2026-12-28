@@ -1,13 +1,17 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowRight,
+  ChevronDown,
+  Heart,
+  LogOut,
   Menu,
+  Package,
   Search,
   ShieldCheck,
   ShoppingBag,
@@ -45,8 +49,10 @@ const NAV_LINKS = [
 export function SiteHeader({ shopName, logoUrl }: SiteHeaderProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, cartCount, openCart } = useStore();
+  const { user, cartCount, openCart, logout } = useStore();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const accountMenuRef = useRef<HTMLDivElement>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [quickResults, setQuickResults] = useState<QuickBookResult[]>([]);
@@ -80,11 +86,29 @@ export function SiteHeader({ shopName, logoUrl }: SiteHeaderProps) {
       } else if (e.key === "Escape") {
         setSearchOpen(false);
         setMobileOpen(false);
+        setAccountMenuOpen(false);
+      }
+    };
+    const onClickOutside = (e: MouseEvent) => {
+      if (
+        accountMenuRef.current &&
+        !accountMenuRef.current.contains(e.target as Node)
+      ) {
+        setAccountMenuOpen(false);
       }
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    document.addEventListener("mousedown", onClickOutside);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("mousedown", onClickOutside);
+    };
   }, []);
+
+  useEffect(() => {
+    setAccountMenuOpen(false);
+    setMobileOpen(false);
+  }, [pathname]);
 
   useEffect(() => {
     if (!searchOpen) return;
@@ -242,16 +266,114 @@ export function SiteHeader({ shopName, logoUrl }: SiteHeaderProps) {
                 </Link>
               )}
 
-              <Link
-                href={user ? "/compte" : "/connexion"}
-                className="inline-flex items-center gap-1.5 rounded-full px-2.5 sm:px-3 py-2 text-xs font-semibold text-[#1C1824] hover:bg-[#F6F2FB] hover:text-[#6D478E] transition"
-                aria-label="Mon compte"
-              >
-                <User className="w-4 h-4 text-[#6D478E]" />
-                <span className="hidden md:inline max-w-[100px] truncate">
-                  {user ? user.firstName : "Compte"}
-                </span>
-              </Link>
+              {user ? (
+                <div ref={accountMenuRef} className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setAccountMenuOpen((v) => !v)}
+                    aria-expanded={accountMenuOpen}
+                    aria-haspopup="menu"
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[#FAF6FE] hover:bg-[#F1E8FB] border border-[#A77CC3]/25 px-2.5 sm:px-3 py-1.5 text-xs font-semibold text-[#1C1824] hover:text-[#6D478E] transition cursor-pointer"
+                    aria-label="Menu de mon compte"
+                  >
+                    <span className="w-6 h-6 rounded-full jupiter-gradient-bg text-white flex items-center justify-center text-[10px] font-bold uppercase shrink-0">
+                      {user.firstName[0]}
+                      {user.lastName[0] || ""}
+                    </span>
+                    <span className="hidden md:inline max-w-[96px] truncate">
+                      {user.firstName}
+                    </span>
+                    <ChevronDown
+                      className={`w-3.5 h-3.5 text-[#6D478E] transition-transform ${
+                        accountMenuOpen ? "rotate-180" : ""
+                      }`}
+                    />
+                  </button>
+
+                  <AnimatePresence>
+                    {accountMenuOpen && (
+                      <motion.div
+                        initial={{ opacity: 0, y: 8, scale: 0.96 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: 6, scale: 0.96 }}
+                        transition={{ duration: 0.16 }}
+                        role="menu"
+                        className="absolute right-0 mt-2.5 w-64 rounded-2xl bg-white/98 backdrop-blur-xl border border-[#A77CC3]/22 shadow-[0_24px_60px_-16px_rgba(36,24,62,0.28)] overflow-hidden z-50"
+                      >
+                        <div className="px-4 py-3 bg-[#FAF7FE] border-b border-[#A77CC3]/14">
+                          <p className="text-xs font-bold text-[#1C1824] truncate">
+                            {user.firstName} {user.lastName}
+                          </p>
+                          <p className="text-[11px] text-[#625B70] truncate">
+                            {user.email}
+                          </p>
+                        </div>
+
+                        <div className="p-1.5 space-y-0.5 text-xs font-semibold">
+                          <Link
+                            href="/compte"
+                            onClick={() => setAccountMenuOpen(false)}
+                            className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-[#1C1824] hover:bg-[#F5F0FC] hover:text-[#6D478E] transition"
+                          >
+                            <User className="w-3.5 h-3.5 text-[#8B61B0]" />
+                            Mon espace client
+                          </Link>
+                          <Link
+                            href="/compte?tab=orders"
+                            onClick={() => setAccountMenuOpen(false)}
+                            className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-[#1C1824] hover:bg-[#F5F0FC] hover:text-[#6D478E] transition"
+                          >
+                            <Package className="w-3.5 h-3.5 text-[#8B61B0]" />
+                            Mes commandes
+                          </Link>
+                          <Link
+                            href="/compte?tab=favorites"
+                            onClick={() => setAccountMenuOpen(false)}
+                            className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-[#1C1824] hover:bg-[#F5F0FC] hover:text-[#6D478E] transition"
+                          >
+                            <Heart className="w-3.5 h-3.5 text-[#8B61B0]" />
+                            Mes favoris
+                          </Link>
+                          {isAdmin && (
+                            <Link
+                              href="/admin"
+                              onClick={() => setAccountMenuOpen(false)}
+                              className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-[#6D478E] bg-[#FAF6FE] hover:bg-[#F1E8FB] transition"
+                            >
+                              <ShieldCheck className="w-3.5 h-3.5" />
+                              Back-Office Admin
+                            </Link>
+                          )}
+                        </div>
+
+                        <div className="p-1.5 border-t border-[#A77CC3]/14">
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              setAccountMenuOpen(false);
+                              await logout();
+                              router.push("/");
+                            }}
+                            className="w-full flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 transition cursor-pointer"
+                          >
+                            <LogOut className="w-3.5 h-3.5" />
+                            Déconnexion
+                          </button>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              ) : (
+                <Link
+                  href="/connexion"
+                  className="inline-flex items-center gap-1.5 rounded-full px-2.5 sm:px-3 py-2 text-xs font-semibold text-[#1C1824] hover:bg-[#F6F2FB] hover:text-[#6D478E] transition"
+                  aria-label="Mon compte"
+                >
+                  <User className="w-4 h-4 text-[#6D478E]" />
+                  <span className="hidden md:inline">Connexion</span>
+                </Link>
+              )}
 
               <button
                 type="button"
@@ -314,6 +436,20 @@ export function SiteHeader({ shopName, logoUrl }: SiteHeaderProps) {
                     <ShieldCheck className="w-4 h-4" />
                     Espace Administrateur
                   </Link>
+                )}
+                {user && (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      setMobileOpen(false);
+                      await logout();
+                      router.push("/");
+                    }}
+                    className="w-full flex items-center gap-2 rounded-2xl bg-rose-50 border border-rose-200 px-4 py-3 text-sm font-semibold text-rose-600 cursor-pointer"
+                  >
+                    <LogOut className="w-4 h-4" />
+                    Déconnexion ({user.firstName})
+                  </button>
                 )}
               </motion.div>
             )}

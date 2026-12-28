@@ -1,20 +1,29 @@
 import { z } from "zod";
 
-export const registerSchema = z.object({
-  firstName: z.string().trim().min(2, "Prénom requis (min. 2 caractères)").max(80),
-  lastName: z.string().trim().min(2, "Nom requis (min. 2 caractères)").max(80),
-  email: z.string().trim().email("Adresse email invalide").toLowerCase(),
-  phone: z
-    .string()
-    .trim()
-    .min(8, "Numéro de téléphone invalide")
-    .max(25)
-    .regex(/^[+0-9\s()-]+$/, "Format de téléphone invalide"),
-  password: z
-    .string()
-    .min(8, "Le mot de passe doit contenir au moins 8 caractères")
-    .max(128),
-});
+export const registerSchema = z
+  .object({
+    firstName: z.string().trim().min(2, "Prénom requis (min. 2 caractères)").max(80),
+    lastName: z.string().trim().min(2, "Nom requis (min. 2 caractères)").max(80),
+    email: z.string().trim().email("Adresse email invalide").toLowerCase(),
+    phone: z
+      .string()
+      .trim()
+      .min(8, "Numéro de téléphone invalide")
+      .max(25)
+      .regex(/^[+0-9\s()-]+$/, "Format de téléphone invalide"),
+    password: z
+      .string()
+      .min(8, "Le mot de passe doit contenir au moins 8 caractères")
+      .max(128),
+    confirmPassword: z
+      .string()
+      .min(1, "Veuillez confirmer votre mot de passe")
+      .max(128),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "Les mots de passe ne correspondent pas.",
+    path: ["confirmPassword"],
+  });
 
 export const loginSchema = z.object({
   email: z.string().trim().email("Adresse email invalide").toLowerCase(),
@@ -25,10 +34,19 @@ export const forgotPasswordSchema = z.object({
   email: z.string().trim().email("Adresse email invalide").toLowerCase(),
 });
 
-export const resetPasswordSchema = z.object({
-  token: z.string().min(16, "Jeton invalide"),
-  password: z.string().min(8, "Minimum 8 caractères").max(128),
-});
+export const resetPasswordSchema = z
+  .object({
+    token: z.string().min(16, "Jeton invalide"),
+    password: z.string().min(8, "Minimum 8 caractères").max(128),
+    confirmPassword: z
+      .string()
+      .min(1, "Veuillez confirmer votre nouveau mot de passe")
+      .max(128),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "Les mots de passe ne correspondent pas.",
+    path: ["confirmPassword"],
+  });
 
 export const profileUpdateSchema = z.object({
   firstName: z.string().trim().min(2).max(80),
@@ -36,10 +54,19 @@ export const profileUpdateSchema = z.object({
   phone: z.string().trim().min(8).max(25),
 });
 
-export const passwordChangeSchema = z.object({
-  currentPassword: z.string().min(1),
-  newPassword: z.string().min(8, "Minimum 8 caractères").max(128),
-});
+export const passwordChangeSchema = z
+  .object({
+    currentPassword: z.string().min(1, "Mot de passe actuel requis"),
+    newPassword: z.string().min(8, "Minimum 8 caractères").max(128),
+    confirmNewPassword: z
+      .string()
+      .min(1, "Veuillez confirmer le nouveau mot de passe")
+      .max(128),
+  })
+  .refine((data) => data.newPassword === data.confirmNewPassword, {
+    message: "Les nouveaux mots de passe ne correspondent pas.",
+    path: ["confirmNewPassword"],
+  });
 
 export const bookPayloadSchema = z.object({
   title: z.string().trim().min(1, "Titre requis").max(220),

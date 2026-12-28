@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
@@ -30,7 +31,19 @@ import {
   type BookCatalogTypeCode,
 } from "@/lib/constants";
 import { useStore } from "@/components/providers/StoreProvider";
-import { Book3DViewer } from "@/components/three/Book3DViewer";
+
+const Book3DViewer = dynamic(
+  () =>
+    import("@/components/three/Book3DViewer").then((mod) => mod.Book3DViewer),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="w-full h-[420px] sm:h-[500px] rounded-[28px] jupiter-studio-stage border border-[#A77CC3]/16 flex items-center justify-center text-xs font-semibold text-[#6D478E]">
+        Chargement de la visionneuse 3D interactive...
+      </div>
+    ),
+  }
+);
 
 interface BookDetailProps {
   book: {

@@ -10,13 +10,23 @@ import {
   ArrowRight,
   CheckCircle2,
   Lock,
+  LogIn,
   ShieldCheck,
   Tag,
   Truck,
+  UserPlus,
 } from "lucide-react";
 import { useStore } from "@/components/providers/StoreProvider";
 import { formatMGA } from "@/lib/constants";
 import { PaymentMethodLogo } from "@/components/payments/PaymentMethodLogo";
+import {
+  PasswordInput,
+  PasswordMatchHint,
+} from "@/components/ui/PasswordInput";
+import {
+  GoogleAuthButton,
+  getGoogleOAuthErrorMessage,
+} from "@/components/auth/GoogleAuthButton";
 
 interface DeliveryZoneItem {
   id: string;
@@ -46,7 +56,88 @@ interface PaymentOptionItem {
 
 export default function CommandePage() {
   const router = useRouter();
-  const { user, items, subtotalMinor, clearCart } = useStore();
+  const { user, authLoading, refreshUser, items, subtotalMinor, clearCart } =
+    useStore();
+
+  const [authTab, setAuthTab] = useState<"register" | "login">("register");
+  const [authFirstName, setAuthFirstName] = useState("");
+  const [authLastName, setAuthLastName] = useState("");
+  const [authEmail, setAuthEmail] = useState("");
+  const [authPhone, setAuthPhone] = useState("");
+  const [authPassword, setAuthPassword] = useState("");
+  const [authConfirmPassword, setAuthConfirmPassword] = useState("");
+  const [authSubmitting, setAuthSubmitting] = useState(false);
+  const [authError, setAuthError] = useState("");
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const sp = new URLSearchParams(window.location.search);
+    const gErr = getGoogleOAuthErrorMessage(sp.get("google_error"));
+    if (gErr) setAuthError(gErr);
+  }, []);
+
+  const handleCheckoutRegister = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError("");
+    if (authPassword.length < 8) {
+      setAuthError("Le mot de passe doit contenir au moins 8 caractères.");
+      return;
+    }
+    if (authPassword !== authConfirmPassword) {
+      setAuthError("Les deux mots de passe ne correspondent pas.");
+      return;
+    }
+    setAuthSubmitting(true);
+    try {
+      const res = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          firstName: authFirstName,
+          lastName: authLastName,
+          email: authEmail,
+          phone: authPhone,
+          password: authPassword,
+          confirmPassword: authConfirmPassword,
+        }),
+      });
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        setAuthError(data.error || "Impossible de créer votre compte.");
+        setAuthSubmitting(false);
+        return;
+      }
+      await refreshUser();
+      setAuthSubmitting(false);
+    } catch {
+      setAuthError("Erreur réseau.");
+      setAuthSubmitting(false);
+    }
+  };
+
+  const handleCheckoutLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError("");
+    setAuthSubmitting(true);
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: authEmail, password: authPassword }),
+      });
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        setAuthError(data.error || "Identifiants invalides.");
+        setAuthSubmitting(false);
+        return;
+      }
+      await refreshUser();
+      setAuthSubmitting(false);
+    } catch {
+      setAuthError("Erreur réseau.");
+      setAuthSubmitting(false);
+    }
+  };
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [zones, setZones] = useState<DeliveryZoneItem[]>([]);
@@ -247,6 +338,295 @@ export default function CommandePage() {
           >
             Retour à la boutique
           </Link>
+        </div>
+      </div>
+    );
+  }
+
+  if (authLoading) {
+    return (
+      <div className="mx-auto max-w-2xl px-4 py-24 text-center text-sm text-[#625B70]">
+        Vérification de votre compte client...
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="relative overflow-x-clip">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[880px] h-[320px] rounded-full blur-3xl opacity-50"
+          style={{
+            background:
+              "radial-gradient(ellipse at center, rgba(185,161,230,0.34), rgba(230,166,200,0.22) 55%, transparent 74%)",
+          }}
+        />
+        <div className="relative mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+          <div className="mb-8">
+            <Link
+              href="/panier"
+              className="inline-flex items-center gap-1.5 rounded-full bg-white/90 border border-[#A77CC3]/22 px-3.5 py-1.5 text-xs font-semibold text-[#6D478E] hover:bg-[#F5F0FC] transition mb-4"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" /> Retour au panier
+            </Link>
+            <h1 className="font-editorial text-3xl sm:text-4xl font-bold text-[#1C1824] tracking-tight">
+              Créez votre compte pour commander
+            </h1>
+            <p className="text-sm text-[#625B70] mt-2">
+              Un compte client est requis pour suivre votre commande, retrouver
+              vos factures et sécuriser votre paiement. Votre panier ({items.length}{" "}
+              article{items.length > 1 ? "s" : ""}) est conservé.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            <div className="lg:col-span-7 rounded-[28px] jupiter-glass-card p-6 sm:p-8 space-y-5">
+              <div className="grid grid-cols-2 gap-2 rounded-full bg-[#F4EFFB] p-1 border border-[#A77CC3]/18">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthTab("register");
+                    setAuthError("");
+                  }}
+                  className={`inline-flex items-center justify-center gap-1.5 rounded-full py-2.5 text-xs font-bold transition cursor-pointer ${
+                    authTab === "register"
+                      ? "jupiter-gradient-bg text-white shadow-xs"
+                      : "text-[#625B70] hover:text-[#1C1824]"
+                  }`}
+                >
+                  <UserPlus className="w-3.5 h-3.5" /> Créer un compte
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthTab("login");
+                    setAuthError("");
+                  }}
+                  className={`inline-flex items-center justify-center gap-1.5 rounded-full py-2.5 text-xs font-bold transition cursor-pointer ${
+                    authTab === "login"
+                      ? "jupiter-gradient-bg text-white shadow-xs"
+                      : "text-[#625B70] hover:text-[#1C1824]"
+                  }`}
+                >
+                  <LogIn className="w-3.5 h-3.5" /> J&apos;ai déjà un compte
+                </button>
+              </div>
+
+              {authError && (
+                <div className="rounded-2xl bg-rose-50 border border-rose-200 px-4 py-3 text-xs font-medium text-rose-700 flex items-start gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{authError}</span>
+                </div>
+              )}
+
+              <GoogleAuthButton
+                mode={authTab === "register" ? "signup" : "login"}
+                nextPath="/commande"
+                fromPath="/commande"
+                onUnavailableMessage={(msg) => setAuthError(msg)}
+              />
+
+              <div className="relative flex items-center gap-3">
+                <div className="h-px flex-1 bg-[#A77CC3]/20" />
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#625B70]">
+                  ou par email
+                </span>
+                <div className="h-px flex-1 bg-[#A77CC3]/20" />
+              </div>
+
+              {authTab === "register" ? (
+                <form onSubmit={handleCheckoutRegister} className="space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-semibold text-[#625B70] mb-1.5">
+                        Prénom *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={authFirstName}
+                        onChange={(e) => setAuthFirstName(e.target.value)}
+                        className={inputClass}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-[#625B70] mb-1.5">
+                        Nom *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={authLastName}
+                        onChange={(e) => setAuthLastName(e.target.value)}
+                        className={inputClass}
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-semibold text-[#625B70] mb-1.5">
+                        Adresse email *
+                      </label>
+                      <input
+                        type="email"
+                        required
+                        value={authEmail}
+                        onChange={(e) => setAuthEmail(e.target.value)}
+                        className={inputClass}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-[#625B70] mb-1.5">
+                        Téléphone *
+                      </label>
+                      <input
+                        type="tel"
+                        required
+                        placeholder="034 00 000 00"
+                        value={authPhone}
+                        onChange={(e) => setAuthPhone(e.target.value)}
+                        className={inputClass}
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-[#625B70] mb-1.5">
+                      Mot de passe * (min. 8 caractères)
+                    </label>
+                    <PasswordInput
+                      required
+                      minLength={8}
+                      autoComplete="new-password"
+                      value={authPassword}
+                      onChange={(e) => setAuthPassword(e.target.value)}
+                      leftIcon={<Lock className="w-4 h-4" />}
+                      className={inputClass}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-[#625B70] mb-1.5">
+                      Confirmer le mot de passe *
+                    </label>
+                    <PasswordInput
+                      required
+                      minLength={8}
+                      autoComplete="new-password"
+                      placeholder="Retapez votre mot de passe"
+                      value={authConfirmPassword}
+                      onChange={(e) => setAuthConfirmPassword(e.target.value)}
+                      leftIcon={<Lock className="w-4 h-4" />}
+                      className={inputClass}
+                    />
+                    <PasswordMatchHint
+                      password={authPassword}
+                      confirmPassword={authConfirmPassword}
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={
+                      authSubmitting ||
+                      (Boolean(authConfirmPassword) &&
+                        authPassword !== authConfirmPassword)
+                    }
+                    className="w-full inline-flex items-center justify-center gap-2 rounded-full jupiter-gradient-bg py-3.5 text-sm font-semibold text-white shadow-[0_14px_30px_-10px_rgba(152,107,189,0.85)] disabled:opacity-60 cursor-pointer"
+                  >
+                    {authSubmitting
+                      ? "Création du compte..."
+                      : "Créer mon compte et continuer la commande"}
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                </form>
+              ) : (
+                <form onSubmit={handleCheckoutLogin} className="space-y-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-[#625B70] mb-1.5">
+                      Adresse email *
+                    </label>
+                    <input
+                      type="email"
+                      required
+                      value={authEmail}
+                      onChange={(e) => setAuthEmail(e.target.value)}
+                      className={inputClass}
+                    />
+                  </div>
+                  <div>
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label className="text-xs font-semibold text-[#625B70]">
+                        Mot de passe *
+                      </label>
+                      <Link
+                        href="/mot-de-passe-oublie"
+                        className="text-xs font-medium text-[#8B61B0] hover:underline"
+                      >
+                        Mot de passe oublié ?
+                      </Link>
+                    </div>
+                    <PasswordInput
+                      required
+                      autoComplete="current-password"
+                      value={authPassword}
+                      onChange={(e) => setAuthPassword(e.target.value)}
+                      leftIcon={<Lock className="w-4 h-4" />}
+                      className={inputClass}
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={authSubmitting}
+                    className="w-full inline-flex items-center justify-center gap-2 rounded-full jupiter-gradient-bg py-3.5 text-sm font-semibold text-white shadow-[0_14px_30px_-10px_rgba(152,107,189,0.85)] disabled:opacity-60 cursor-pointer"
+                  >
+                    {authSubmitting
+                      ? "Connexion..."
+                      : "Se connecter et continuer la commande"}
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                </form>
+              )}
+            </div>
+
+            <aside className="lg:col-span-5 rounded-[28px] jupiter-glass-card p-6 sm:p-7 space-y-4">
+              <h2 className="font-editorial text-2xl font-bold text-[#1C1824]">
+                Votre panier ({items.length})
+              </h2>
+              <div className="space-y-3 max-h-72 overflow-y-auto pr-1">
+                {items.map((item) => (
+                  <div
+                    key={item.bookId}
+                    className="flex items-center gap-3 p-2 rounded-2xl bg-white/80 border border-[#A77CC3]/12"
+                  >
+                    <div className="relative w-11 h-15 rounded-r-[5px] rounded-l-[2px] overflow-hidden bg-white shadow-xs shrink-0">
+                      <Image
+                        src={item.coverImageUrl}
+                        alt={item.title}
+                        fill
+                        unoptimized
+                        sizes="44px"
+                        className="object-cover"
+                      />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-xs font-bold text-[#1C1824] line-clamp-1">
+                        {item.title}
+                      </p>
+                      <p className="text-[11px] text-[#625B70]">
+                        Qté : {item.quantity}
+                      </p>
+                    </div>
+                    <span className="text-xs font-bold text-[#1C1824] tabular-nums">
+                      {formatMGA((item.priceMinor ?? 0) * item.quantity)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+              <div className="border-t border-[#A77CC3]/15 pt-3 flex justify-between text-base font-bold text-[#1C1824]">
+                <span>Sous-total</span>
+                <span className="tabular-nums">{formatMGA(subtotalMinor)}</span>
+              </div>
+            </aside>
+          </div>
         </div>
       </div>
     );

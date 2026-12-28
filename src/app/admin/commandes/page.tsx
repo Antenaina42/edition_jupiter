@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState, useCallback } from "react";
-import { Eye, Printer, Search, X } from "lucide-react";
+import { Eye, Printer, Search, Trash2, X } from "lucide-react";
 import {
   formatMGA,
   ORDER_STATUS_LABELS,
@@ -51,6 +51,10 @@ export default function AdminOrdersPage() {
   const [nextOrderStatus, setNextOrderStatus] = useState("");
   const [carrierName, setCarrierName] = useState("");
   const [trackingNumber, setTrackingNumber] = useState("");
+  const [editPhone, setEditPhone] = useState("");
+  const [editAddress, setEditAddress] = useState("");
+  const [editCity, setEditCity] = useState("");
+  const [editRegion, setEditRegion] = useState("");
   const [updateMsg, setUpdateMsg] = useState("");
 
   const load = useCallback(async () => {
@@ -75,6 +79,10 @@ export default function AdminOrdersPage() {
     setNextOrderStatus(o.orderStatus);
     setCarrierName(o.shipments[0]?.carrierName || "");
     setTrackingNumber(o.shipments[0]?.trackingNumber || "");
+    setEditPhone(o.customerPhone);
+    setEditAddress(o.shippingAddress);
+    setEditCity(o.shippingCity);
+    setEditRegion(o.shippingRegion);
     setUpdateMsg("");
   };
 
@@ -89,6 +97,10 @@ export default function AdminOrdersPage() {
         orderStatus: nextOrderStatus,
         carrierName,
         trackingNumber,
+        customerPhone: editPhone,
+        shippingAddress: editAddress,
+        shippingCity: editCity,
+        shippingRegion: editRegion,
       }),
     });
     const d = (await res.json()) as { error?: string };
@@ -99,6 +111,22 @@ export default function AdminOrdersPage() {
     setUpdateMsg("Commande mise à jour !");
     await load();
     setSelected(null);
+  };
+
+  const handleDeleteOrder = async (o: OrderAdminRow) => {
+    if (!confirm(`Supprimer définitivement la commande ${o.orderNumber} ?`)) {
+      return;
+    }
+    const res = await fetch(`/api/admin/orders/${o.id}`, {
+      method: "DELETE",
+    });
+    const d = (await res.json()) as { error?: string };
+    if (!res.ok) {
+      alert(d.error || "Impossible de supprimer cette commande.");
+      return;
+    }
+    if (selected?.id === o.id) setSelected(null);
+    await load();
   };
 
   return (
@@ -203,13 +231,21 @@ export default function AdminOrdersPage() {
                         {ORDER_STATUS_LABELS[o.orderStatus] || o.orderStatus}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="px-4 py-3 text-right space-x-1 whitespace-nowrap">
                       <button
                         type="button"
                         onClick={() => openDetail(o)}
                         className="inline-flex items-center gap-1 rounded-lg bg-[#F5F4F8] px-3 py-1.5 text-xs font-semibold hover:bg-[#EAE5F5] cursor-pointer"
                       >
                         <Eye className="w-3.5 h-3.5" /> Gérer
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteOrder(o)}
+                        title="Supprimer"
+                        className="inline-flex items-center rounded-lg bg-rose-50 px-2.5 py-1.5 text-xs text-rose-600 hover:bg-rose-100 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </td>
                   </tr>
@@ -360,7 +396,44 @@ export default function AdminOrdersPage() {
                   className="rounded-xl bg-white border border-[#A77CC3]/25 px-3 py-2 text-xs"
                 />
               </div>
-              <div className="flex justify-end">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                <input
+                  type="text"
+                  placeholder="Téléphone client"
+                  value={editPhone}
+                  onChange={(e) => setEditPhone(e.target.value)}
+                  className="rounded-xl bg-white border border-[#A77CC3]/25 px-3 py-2 text-xs"
+                />
+                <input
+                  type="text"
+                  placeholder="Adresse de livraison"
+                  value={editAddress}
+                  onChange={(e) => setEditAddress(e.target.value)}
+                  className="rounded-xl bg-white border border-[#A77CC3]/25 px-3 py-2 text-xs"
+                />
+                <input
+                  type="text"
+                  placeholder="Ville"
+                  value={editCity}
+                  onChange={(e) => setEditCity(e.target.value)}
+                  className="rounded-xl bg-white border border-[#A77CC3]/25 px-3 py-2 text-xs"
+                />
+                <input
+                  type="text"
+                  placeholder="Région"
+                  value={editRegion}
+                  onChange={(e) => setEditRegion(e.target.value)}
+                  className="rounded-xl bg-white border border-[#A77CC3]/25 px-3 py-2 text-xs"
+                />
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <button
+                  type="button"
+                  onClick={() => handleDeleteOrder(selected)}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 border border-rose-200 px-4 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-100 cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" /> Supprimer
+                </button>
                 <button
                   type="submit"
                   className="rounded-full jupiter-gradient-bg px-5 py-2 text-xs font-semibold text-white cursor-pointer"

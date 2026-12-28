@@ -10,14 +10,23 @@ import {
 import { ADMIN_ROLE_CODES, PERMISSIONS } from "@/lib/constants";
 import { getClientIp } from "@/lib/rate-limit";
 
-const createAdminSchema = z.object({
-  firstName: z.string().trim().min(2).max(80),
-  lastName: z.string().trim().min(2).max(80),
-  email: z.string().trim().email().toLowerCase(),
-  phone: z.string().trim().max(25).optional(),
-  roleCode: z.enum(["SUPER_ADMIN", "ADMIN", "GESTIONNAIRE"]),
-  password: z.string().min(8).max(128),
-});
+const createAdminSchema = z
+  .object({
+    firstName: z.string().trim().min(2, "Prénom requis").max(80),
+    lastName: z.string().trim().min(2, "Nom requis").max(80),
+    email: z.string().trim().email("Email invalide").toLowerCase(),
+    phone: z.string().trim().max(30).optional().nullable(),
+    roleCode: z.enum(["SUPER_ADMIN", "ADMIN", "GESTIONNAIRE"]),
+    password: z
+      .string()
+      .min(8, "Le mot de passe doit contenir au moins 8 caractères")
+      .max(128),
+    confirmPassword: z.string().min(1, "Veuillez confirmer le mot de passe"),
+  })
+  .refine((d) => d.password === d.confirmPassword, {
+    message: "Les mots de passe ne correspondent pas.",
+    path: ["confirmPassword"],
+  });
 
 export async function GET() {
   const { errorResponse } = await requireAdmin(PERMISSIONS.ADMINS_MANAGE);
@@ -94,7 +103,7 @@ export async function POST(request: Request) {
         passwordHash,
         firstName: d.firstName,
         lastName: d.lastName,
-        phone: d.phone,
+        phone: d.phone || null,
         roleId: role.id,
         isActive: true,
       },
@@ -103,6 +112,7 @@ export async function POST(request: Request) {
         email: true,
         firstName: true,
         lastName: true,
+        phone: true,
         isActive: true,
         role: { select: { code: true, name: true } },
       },

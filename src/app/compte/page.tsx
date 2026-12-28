@@ -20,6 +20,10 @@ import {
   PAYMENT_STATUS_LABELS,
 } from "@/lib/constants";
 import { PaymentMethodLogo } from "@/components/payments/PaymentMethodLogo";
+import {
+  PasswordInput,
+  PasswordMatchHint,
+} from "@/components/ui/PasswordInput";
 
 interface ClientOrder {
   id: string;
@@ -72,7 +76,18 @@ export default function CompteClientPage() {
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
+  const [confirmNewPassword, setConfirmNewPassword] = useState("");
   const [pwdMsg, setPwdMsg] = useState("");
+  const [pwdError, setPwdError] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const sp = new URLSearchParams(window.location.search);
+    const t = sp.get("tab");
+    if (t === "orders" || t === "favorites" || t === "profile" || t === "password") {
+      setTab(t);
+    }
+  }, []);
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -132,16 +147,26 @@ export default function CompteClientPage() {
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
     setPwdMsg("");
+    setPwdError(false);
+
+    if (newPassword !== confirmNewPassword) {
+      setPwdError(true);
+      setPwdMsg("Les nouveaux mots de passe ne correspondent pas.");
+      return;
+    }
+
     const res = await fetch("/api/account/password", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ currentPassword, newPassword }),
+      body: JSON.stringify({ currentPassword, newPassword, confirmNewPassword }),
     });
     const data = (await res.json()) as { message?: string; error?: string };
+    setPwdError(!res.ok);
     setPwdMsg(data.message || data.error || "");
     if (res.ok) {
       setCurrentPassword("");
       setNewPassword("");
+      setConfirmNewPassword("");
     }
   };
 
@@ -505,15 +530,21 @@ export default function CompteClientPage() {
               Modification du mot de passe
             </h2>
             {pwdMsg && (
-              <p className="text-xs font-semibold text-[#8B61B0]">{pwdMsg}</p>
+              <p
+                className={`text-xs font-semibold ${
+                  pwdError ? "text-rose-600" : "text-emerald-700"
+                }`}
+              >
+                {pwdMsg}
+              </p>
             )}
             <div>
               <label className="block text-xs font-semibold text-[#625B70] mb-1.5">
                 Mot de passe actuel
               </label>
-              <input
-                type="password"
+              <PasswordInput
                 required
+                autoComplete="current-password"
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
                 className="w-full rounded-2xl bg-white border border-[#A77CC3]/25 px-4 py-2.5 text-sm text-[#1C1824] focus:outline-none focus:ring-2 focus:ring-[#B9A1E6]/40"
@@ -523,18 +554,39 @@ export default function CompteClientPage() {
               <label className="block text-xs font-semibold text-[#625B70] mb-1.5">
                 Nouveau mot de passe (min. 8 caractères)
               </label>
-              <input
-                type="password"
+              <PasswordInput
                 required
                 minLength={8}
+                autoComplete="new-password"
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 className="w-full rounded-2xl bg-white border border-[#A77CC3]/25 px-4 py-2.5 text-sm text-[#1C1824] focus:outline-none focus:ring-2 focus:ring-[#B9A1E6]/40"
               />
             </div>
+            <div>
+              <label className="block text-xs font-semibold text-[#625B70] mb-1.5">
+                Confirmer le nouveau mot de passe
+              </label>
+              <PasswordInput
+                required
+                minLength={8}
+                autoComplete="new-password"
+                placeholder="Retapez le nouveau mot de passe"
+                value={confirmNewPassword}
+                onChange={(e) => setConfirmNewPassword(e.target.value)}
+                className="w-full rounded-2xl bg-white border border-[#A77CC3]/25 px-4 py-2.5 text-sm text-[#1C1824] focus:outline-none focus:ring-2 focus:ring-[#B9A1E6]/40"
+              />
+              <PasswordMatchHint
+                password={newPassword}
+                confirmPassword={confirmNewPassword}
+              />
+            </div>
             <button
               type="submit"
-              className="rounded-full jupiter-gradient-bg px-6 py-3 text-xs font-semibold text-white shadow-[0_12px_24px_-10px_rgba(152,107,189,0.8)] cursor-pointer"
+              disabled={
+                Boolean(confirmNewPassword) && newPassword !== confirmNewPassword
+              }
+              className="rounded-full jupiter-gradient-bg px-6 py-3 text-xs font-semibold text-white shadow-[0_12px_24px_-10px_rgba(152,107,189,0.8)] disabled:opacity-60 cursor-pointer"
             >
               Mettre à jour le mot de passe
             </button>

@@ -33,6 +33,8 @@ export interface AuthenticatedUser {
   firstName: string;
   lastName: string;
   phone: string | null;
+  avatarUrl: string | null;
+  hasGoogleAccount: boolean;
   roleCode: RoleCode;
   roleName: string;
   permissions: PermissionCode[];
@@ -149,6 +151,8 @@ export async function getSessionUser(): Promise<AuthenticatedUser | null> {
       firstName: user.firstName,
       lastName: user.lastName,
       phone: user.phone,
+      avatarUrl: user.avatarUrl ?? null,
+      hasGoogleAccount: Boolean(user.googleId),
       roleCode,
       roleName: user.role.name,
       permissions,

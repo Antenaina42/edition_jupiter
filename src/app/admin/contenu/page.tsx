@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { CheckCircle2, Mail, Save, Upload } from "lucide-react";
+import { CheckCircle2, Mail, Plus, Save, Trash2, Upload } from "lucide-react";
 import type { SiteSettingsBundle } from "@/lib/settings";
 
 interface ContactMsgRow {
@@ -26,6 +26,7 @@ export default function AdminContenuPage() {
   const [settings, setSettings] = useState<SiteSettingsBundle | null>(null);
   const [messages, setMessages] = useState<ContactMsgRow[]>([]);
   const [subscribers, setSubscribers] = useState<SubscriberRow[]>([]);
+  const [newSubscriberEmail, setNewSubscriberEmail] = useState("");
   const [savedMsg, setSavedMsg] = useState("");
   const [tab, setTab] = useState<"editorial" | "legal" | "messages" | "newsletter">(
     "editorial"
@@ -75,6 +76,58 @@ export default function AdminContenuPage() {
     const d = (await res.json()) as { url?: string };
     if (res.ok && d.url && settings) {
       setSettings({ ...settings, heroBannerUrl: d.url });
+    }
+  };
+
+  const handleUpdateMessageStatus = async (id: string, status: string) => {
+    const res = await fetch("/api/admin/messages", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, status }),
+    });
+    if (res.ok) {
+      setMessages((prev) =>
+        prev.map((m) => (m.id === id ? { ...m, status } : m))
+      );
+    }
+  };
+
+  const handleDeleteMessage = async (id: string) => {
+    if (!confirm("Supprimer ce message de contact ?")) return;
+    const res = await fetch(`/api/admin/messages?id=${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
+    if (res.ok) {
+      setMessages((prev) => prev.filter((m) => m.id !== id));
+    }
+  };
+
+  const handleAddSubscriber = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newSubscriberEmail.trim()) return;
+    const res = await fetch("/api/admin/newsletter", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: newSubscriberEmail.trim(), source: "admin" }),
+    });
+    if (res.ok) {
+      const d = (await res.json()) as { subscriber: SubscriberRow };
+      setSubscribers((prev) => [
+        d.subscriber,
+        ...prev.filter((s) => s.id !== d.subscriber.id),
+      ]);
+      setNewSubscriberEmail("");
+    }
+  };
+
+  const handleDeleteSubscriber = async (id: string) => {
+    if (!confirm("Retirer cet abonné de la newsletter ?")) return;
+    const res = await fetch(
+      `/api/admin/newsletter?id=${encodeURIComponent(id)}`,
+      { method: "DELETE" }
+    );
+    if (res.ok) {
+      setSubscribers((prev) => prev.filter((s) => s.id !== id));
     }
   };
 
@@ -370,16 +423,38 @@ export default function AdminContenuPage() {
                 key={m.id}
                 className="rounded-2xl bg-white border border-[#A77CC3]/18 p-5 space-y-2"
               >
-                <div className="flex justify-between items-start gap-4">
+                <div className="flex flex-wrap justify-between items-start gap-4">
                   <div>
                     <p className="font-bold text-sm text-[#24212B]">{m.subject}</p>
                     <p className="text-xs text-[#5F596E]">
                       {m.name} ({m.email}) {m.phone ? `• ${m.phone}` : ""}
                     </p>
                   </div>
-                  <span className="text-[11px] text-[#5F596E]">
-                    {new Date(m.createdAt).toLocaleString("fr-FR")}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11px] text-[#5F596E]">
+                      {new Date(m.createdAt).toLocaleString("fr-FR")}
+                    </span>
+                    <select
+                      value={m.status}
+                      onChange={(e) =>
+                        void handleUpdateMessageStatus(m.id, e.target.value)
+                      }
+                      className="rounded-lg border border-[#A77CC3]/25 bg-[#FAF9FD] px-2.5 py-1 text-[11px] font-semibold"
+                    >
+                      <option value="NEW">Nouveau</option>
+                      <option value="READ">Lu</option>
+                      <option value="REPLIED">Répondu</option>
+                      <option value="ARCHIVED">Archivé</option>
+                    </select>
+                    <button
+                      type="button"
+                      onClick={() => void handleDeleteMessage(m.id)}
+                      title="Supprimer"
+                      className="inline-flex items-center rounded-lg bg-rose-50 px-2 py-1 text-xs text-rose-600 hover:bg-rose-100 cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
                 <p className="text-sm text-[#24212B] whitespace-pre-line">
                   {m.message}
@@ -391,30 +466,63 @@ export default function AdminContenuPage() {
       )}
 
       {tab === "newsletter" && (
-        <div className="rounded-2xl bg-white border border-[#A77CC3]/18 overflow-x-auto">
-          <table className="w-full text-sm text-left">
-            <thead className="bg-[#FAF9FD] text-xs uppercase text-[#5F596E] border-b border-[#A77CC3]/15">
-              <tr>
-                <th className="px-4 py-3">Email</th>
-                <th className="px-4 py-3">Source</th>
-                <th className="px-4 py-3">Date d&apos;inscription</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#A77CC3]/10">
-              {subscribers.map((s) => (
-                <tr key={s.id}>
-                  <td className="px-4 py-3 text-xs font-semibold flex items-center gap-2">
-                    <Mail className="w-3.5 h-3.5 text-[#A77CC3]" />
-                    {s.email}
-                  </td>
-                  <td className="px-4 py-3 text-xs text-[#5F596E]">{s.source}</td>
-                  <td className="px-4 py-3 text-xs text-[#5F596E]">
-                    {new Date(s.subscribedAt).toLocaleDateString("fr-FR")}
-                  </td>
+        <div className="space-y-4">
+          <form
+            onSubmit={handleAddSubscriber}
+            className="rounded-2xl bg-white border border-[#A77CC3]/18 p-4 flex flex-wrap items-center gap-3"
+          >
+            <input
+              type="email"
+              required
+              value={newSubscriberEmail}
+              onChange={(e) => setNewSubscriberEmail(e.target.value)}
+              placeholder="Ajouter un email abonné..."
+              className="flex-1 min-w-[220px] rounded-xl border border-[#A77CC3]/25 px-3.5 py-2 text-sm"
+            />
+            <button
+              type="submit"
+              className="inline-flex items-center gap-1.5 rounded-full jupiter-gradient-bg px-5 py-2 text-xs font-semibold text-white cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" /> Ajouter l&apos;abonné
+            </button>
+          </form>
+
+          <div className="rounded-2xl bg-white border border-[#A77CC3]/18 overflow-x-auto">
+            <table className="w-full text-sm text-left">
+              <thead className="bg-[#FAF9FD] text-xs uppercase text-[#5F596E] border-b border-[#A77CC3]/15">
+                <tr>
+                  <th className="px-4 py-3">Email</th>
+                  <th className="px-4 py-3">Source</th>
+                  <th className="px-4 py-3">Date d&apos;inscription</th>
+                  <th className="px-4 py-3 text-right">Action</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-[#A77CC3]/10">
+                {subscribers.map((s) => (
+                  <tr key={s.id}>
+                    <td className="px-4 py-3 text-xs font-semibold flex items-center gap-2">
+                      <Mail className="w-3.5 h-3.5 text-[#A77CC3]" />
+                      {s.email}
+                    </td>
+                    <td className="px-4 py-3 text-xs text-[#5F596E]">{s.source}</td>
+                    <td className="px-4 py-3 text-xs text-[#5F596E]">
+                      {new Date(s.subscribedAt).toLocaleDateString("fr-FR")}
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <button
+                        type="button"
+                        onClick={() => void handleDeleteSubscriber(s.id)}
+                        title="Supprimer"
+                        className="inline-flex items-center rounded-lg bg-rose-50 px-2.5 py-1.5 text-xs text-rose-600 hover:bg-rose-100 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </div>

@@ -96,19 +96,48 @@ export const DEFAULT_SITE_SETTINGS: SiteSettingsBundle = {
   ],
 };
 
+interface CachedSiteSettings {
+  expiresAt: number;
+  data: SiteSettingsBundle;
+}
+
+const globalForSettings = globalThis as unknown as {
+  siteSettingsCache?: CachedSiteSettings;
+};
+
+export function clearSiteSettingsCache(): void {
+  globalForSettings.siteSettingsCache = undefined;
+}
+
 export async function getSiteSettings(): Promise<SiteSettingsBundle> {
+  const now = Date.now();
+  const cached = globalForSettings.siteSettingsCache;
+  if (cached && cached.expiresAt > now) {
+    return cached.data;
+  }
+
   try {
     const rows = await prisma.siteSetting.findMany({
-      where: { group: { not: "PAYMENT_SECRETS" } },
+      where: { group: { notIn: ["PAYMENT_SECRETS", "AUTH_SECRETS"] } },
     });
     if (!rows.length) return DEFAULT_SITE_SETTINGS;
 
     const merged: Record<string, unknown> = { ...DEFAULT_SITE_SETTINGS };
     for (const row of rows) {
-      if (row.key.startsWith("papi_secret_")) continue;
+      if (
+        row.key.startsWith("papi_secret_") ||
+        row.key.startsWith("google_oauth_")
+      ) {
+        continue;
+      }
       merged[row.key] = row.value;
     }
-    return merged as unknown as SiteSettingsBundle;
+    const result = merged as unknown as SiteSettingsBundle;
+    globalForSettings.siteSettingsCache = {
+      expiresAt: now + 30_000,
+      data: result,
+    };
+    return result;
   } catch {
     return DEFAULT_SITE_SETTINGS;
   }

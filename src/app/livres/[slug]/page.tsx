@@ -34,14 +34,26 @@ export async function generateMetadata({
       book.seoDescription ||
       book.shortDescription ||
       `Découvrez ${book.title} par ${book.author.name} chez Maison d'Édition Jupiter.`,
+    alternates: {
+      canonical: `/livres/${book.slug}`,
+    },
     openGraph: {
       title: book.seoTitle || book.title,
       description:
         book.seoDescription ||
         book.shortDescription ||
         `${book.title} — Maison d'Édition Jupiter`,
-      images: [{ url: book.coverImageUrl }],
+      images: [{ url: book.coverImageUrl, alt: book.title }],
       type: "book",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: book.seoTitle || `${book.title} — ${book.author.name}`,
+      description:
+        book.seoDescription ||
+        book.shortDescription ||
+        `Découvrez ${book.title} chez Maison d'Édition Jupiter.`,
+      images: [book.coverImageUrl],
     },
   };
 }
@@ -105,9 +117,14 @@ export default async function BookDetailPage({
     initialFavorited = Boolean(fav);
   }
 
+  const configuredSite = process.env.NEXT_PUBLIC_SITE_URL?.trim().replace(
+    /\/+$/,
+    ""
+  );
   const baseUrl =
-    process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, "") ||
-    "http://localhost:3056";
+    configuredSite && !configuredSite.includes("localhost")
+      ? configuredSite
+      : "https://edition-jupiter.com";
 
   const effectivePrice =
     book.promoPriceMinor &&

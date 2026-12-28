@@ -7,13 +7,18 @@ import {
   verifySameOrigin,
 } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/constants";
-import { getSiteSettings } from "@/lib/settings";
+import { clearSiteSettingsCache, getSiteSettings } from "@/lib/settings";
 import { paymentService } from "@/lib/payments/payment-service";
 import {
   getMaskedPapiConfigSummary,
   PAYMENT_SECRETS_GROUP,
   savePapiConfigToDb,
 } from "@/lib/payments/papi-config";
+import {
+  AUTH_SECRETS_GROUP,
+  getMaskedGoogleOAuthSummary,
+  saveGoogleOAuthConfigToDb,
+} from "@/lib/auth/google-config";
 import { getClientIp } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
@@ -23,16 +28,18 @@ export async function GET() {
   if (errorResponse) return errorResponse;
 
   const canManageSecrets = hasPermission(user, PERMISSIONS.SETTINGS_MANAGE);
-  const [settings, paymentMethods, papiConfig] = await Promise.all([
+  const [settings, paymentMethods, papiConfig, googleOAuth] = await Promise.all([
     getSiteSettings(),
     paymentService.getAvailablePaymentMethodsAsync(),
     canManageSecrets ? getMaskedPapiConfigSummary() : Promise.resolve(null),
+    canManageSecrets ? getMaskedGoogleOAuthSummary() : Promise.resolve(null),
   ]);
 
   return NextResponse.json({
     settings,
     paymentMethods,
     papiConfig,
+    googleOAuth,
     canManagePaymentSecrets: canManageSecrets,
   });
 }
@@ -53,6 +60,11 @@ export async function PUT(request: Request) {
         apiKey?: string;
         webhookSecret?: string;
         baseUrl?: string;
+        enabled?: boolean;
+      };
+      googleOAuth?: {
+        clientId?: string;
+        clientSecret?: string;
         enabled?: boolean;
       };
     };
@@ -92,6 +104,34 @@ export async function PUT(request: Request) {
       });
     }
 
+    // Dedicated SUPER_ADMIN path for encrypted Google OAuth credentials
+    if (body.group === AUTH_SECRETS_GROUP && body.googleOAuth) {
+      const { user, errorResponse } = await requireAdmin(
+        PERMISSIONS.SETTINGS_MANAGE
+      );
+      if (errorResponse) return errorResponse;
+
+      const updatedGoogle = await saveGoogleOAuthConfigToDb({
+        clientId: body.googleOAuth.clientId,
+        clientSecret: body.googleOAuth.clientSecret,
+        enabled: body.googleOAuth.enabled,
+      });
+
+      await logAdminAction({
+        adminUserId: user.id,
+        action: "GOOGLE_OAUTH_CONFIG_UPDATE",
+        entityType: "SiteSetting",
+        details: {
+          clientIdUpdated: Boolean(body.googleOAuth.clientId?.trim()),
+          clientSecretUpdated: Boolean(body.googleOAuth.clientSecret?.trim()),
+          enabled: updatedGoogle.enabled,
+        },
+        ipAddress: getClientIp(request.headers),
+      });
+
+      return NextResponse.json({ googleOAuth: updatedGoogle });
+    }
+
     const { user, errorResponse } = await requireAdmin(
       PERMISSIONS.CONTENT_MANAGE
     );
@@ -101,13 +141,17 @@ export async function PUT(request: Request) {
     const group = body.group || "GENERAL";
 
     for (const [key, value] of Object.entries(updates)) {
-      if (key.startsWith("papi_secret_")) continue;
+      if (key.startsWith("papi_secret_") || key.startsWith("google_oauth_")) {
+        continue;
+      }
       await prisma.siteSetting.upsert({
         where: { key },
         update: { value: value as object, group },
         create: { key, value: value as object, group },
       });
     }
+
+    clearSiteSettingsCache();
 
     await logAdminAction({
       adminUserId: user.id,

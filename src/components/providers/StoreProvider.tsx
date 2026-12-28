@@ -26,6 +26,8 @@ export interface SessionUserClient {
   firstName: string;
   lastName: string;
   phone: string | null;
+  avatarUrl?: string | null;
+  hasGoogleAccount?: boolean;
   roleCode: "SUPER_ADMIN" | "ADMIN" | "GESTIONNAIRE" | "CUSTOMER";
 }
 

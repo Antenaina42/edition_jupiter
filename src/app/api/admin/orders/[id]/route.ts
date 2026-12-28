@@ -31,6 +31,13 @@ const updateOrderSchema = z.object({
   carrierName: z.string().trim().max(120).optional(),
   trackingNumber: z.string().trim().max(120).optional(),
   notes: z.string().trim().max(500).optional(),
+  customerFirstName: z.string().trim().min(2).max(80).optional(),
+  customerLastName: z.string().trim().min(2).max(80).optional(),
+  customerPhone: z.string().trim().min(6).max(30).optional(),
+  shippingAddress: z.string().trim().min(3).max(300).optional(),
+  shippingCity: z.string().trim().min(2).max(100).optional(),
+  shippingRegion: z.string().trim().min(2).max(100).optional(),
+  deliveryNotes: z.string().trim().max(600).nullable().optional(),
 });
 
 export async function GET(
@@ -138,6 +145,25 @@ export async function PATCH(
         where: { id },
         data: {
           ...(d.orderStatus ? { orderStatus: d.orderStatus } : {}),
+          ...(d.customerFirstName !== undefined
+            ? { customerFirstName: d.customerFirstName }
+            : {}),
+          ...(d.customerLastName !== undefined
+            ? { customerLastName: d.customerLastName }
+            : {}),
+          ...(d.customerPhone !== undefined
+            ? { customerPhone: d.customerPhone }
+            : {}),
+          ...(d.shippingAddress !== undefined
+            ? { shippingAddress: d.shippingAddress }
+            : {}),
+          ...(d.shippingCity !== undefined ? { shippingCity: d.shippingCity } : {}),
+          ...(d.shippingRegion !== undefined
+            ? { shippingRegion: d.shippingRegion }
+            : {}),
+          ...(d.deliveryNotes !== undefined
+            ? { deliveryNotes: d.deliveryNotes }
+            : {}),
           ...(d.orderStatus === "SHIPPED" && !order.shippedAt ? { shippedAt: now } : {}),
           ...(d.orderStatus === "DELIVERED" && !order.deliveredAt ? { deliveredAt: now } : {}),
           ...(d.orderStatus === "CANCELLED"
@@ -195,6 +221,78 @@ export async function PATCH(
     console.error("[API admin order PATCH]", err);
     return NextResponse.json(
       { error: "Erreur lors de la mise à jour de la commande." },
+      { status: 500 }
+    );
+  }
+}
+
+export async function DELETE(
+  request: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  if (!verifySameOrigin(request)) {
+    return NextResponse.json({ error: "Origine non autorisée." }, { status: 403 });
+  }
+
+  const { user, errorResponse } = await requireAdmin(PERMISSIONS.ORDERS_UPDATE);
+  if (errorResponse) return errorResponse;
+
+  try {
+    const { id } = await context.params;
+    const order = await prisma.order.findUnique({
+      where: { id },
+      include: { items: true },
+    });
+    if (!order) {
+      return NextResponse.json({ error: "Commande introuvable." }, { status: 404 });
+    }
+
+    if (
+      order.paymentStatus === "SUCCESS" &&
+      order.orderStatus !== "CANCELLED" &&
+      order.orderStatus !== "REFUNDED"
+    ) {
+      return NextResponse.json(
+        {
+          error:
+            "Annulez ou remboursez d'abord cette commande payée avant de la supprimer.",
+        },
+        { status: 400 }
+      );
+    }
+
+    await prisma.$transaction(async (tx) => {
+      if (order.stockReleasedAt === null && order.paymentStatus !== "SUCCESS") {
+        for (const item of order.items) {
+          if (!item.bookId) continue;
+          const b = await tx.book.findUnique({ where: { id: item.bookId } });
+          if (!b || !b.manageStock) continue;
+          const dec = Math.min(b.reservedQty, item.quantity);
+          if (dec > 0) {
+            await tx.book.update({
+              where: { id: b.id },
+              data: { reservedQty: { decrement: dec } },
+            });
+          }
+        }
+      }
+      await tx.order.delete({ where: { id } });
+    });
+
+    await logAdminAction({
+      adminUserId: user.id,
+      action: "ORDER_DELETE",
+      entityType: "Order",
+      entityId: id,
+      details: { orderNumber: order.orderNumber },
+      ipAddress: getClientIp(request.headers),
+    });
+
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    console.error("[API admin order DELETE]", err);
+    return NextResponse.json(
+      { error: "Erreur lors de la suppression de la commande." },
       { status: 500 }
     );
   }

@@ -3,20 +3,32 @@
 import React, { Suspense, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { Lock } from "lucide-react";
+import {
+  PasswordInput,
+  PasswordMatchHint,
+} from "@/components/ui/PasswordInput";
 
 function ResetForm() {
   const searchParams = useSearchParams();
   const token = searchParams.get("token") || "";
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [status, setStatus] = useState<"idle" | "done" | "error">("idle");
   const [msg, setMsg] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (password !== confirmPassword) {
+      setStatus("error");
+      setMsg("Les deux mots de passe ne correspondent pas.");
+      return;
+    }
+
     const res = await fetch("/api/auth/reset-password", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token, password }),
+      body: JSON.stringify({ token, password, confirmPassword }),
     });
     const data = (await res.json()) as { message?: string; error?: string };
     if (!res.ok) {
@@ -27,6 +39,9 @@ function ResetForm() {
     setStatus("done");
     setMsg(data.message || "Mot de passe réinitialisé.");
   };
+
+  const inputClass =
+    "w-full rounded-xl border border-[#A77CC3]/25 px-4 py-2.5 text-sm text-[#1C1824] focus:outline-none focus:border-[#A77CC3] focus:ring-2 focus:ring-[#B9A1E6]/40";
 
   return (
     <div className="mx-auto max-w-md px-4 py-16">
@@ -49,18 +64,46 @@ function ResetForm() {
             {status === "error" && (
               <p className="text-xs font-medium text-rose-600">{msg}</p>
             )}
-            <input
-              type="password"
-              required
-              minLength={8}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Nouveau mot de passe (min. 8 caractères)"
-              className="w-full rounded-xl border border-[#A77CC3]/25 px-4 py-2.5 text-sm"
-            />
+            <div>
+              <label className="block text-xs font-semibold text-[#625B70] mb-1.5">
+                Nouveau mot de passe (min. 8 caractères)
+              </label>
+              <PasswordInput
+                required
+                minLength={8}
+                autoComplete="new-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                leftIcon={<Lock className="w-4 h-4" />}
+                placeholder="Nouveau mot de passe"
+                className={inputClass}
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-[#625B70] mb-1.5">
+                Confirmer le nouveau mot de passe
+              </label>
+              <PasswordInput
+                required
+                minLength={8}
+                autoComplete="new-password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                leftIcon={<Lock className="w-4 h-4" />}
+                placeholder="Retapez votre nouveau mot de passe"
+                className={inputClass}
+              />
+              <PasswordMatchHint
+                password={password}
+                confirmPassword={confirmPassword}
+              />
+            </div>
             <button
               type="submit"
-              className="w-full rounded-full jupiter-gradient-bg py-3 text-sm font-semibold text-white cursor-pointer"
+              disabled={
+                Boolean(confirmPassword) && password !== confirmPassword
+              }
+              className="w-full rounded-full jupiter-gradient-bg py-3 text-sm font-semibold text-white disabled:opacity-60 cursor-pointer"
             >
               Enregistrer le mot de passe
             </button>
@@ -73,7 +116,11 @@ function ResetForm() {
 
 export default function ResetPasswordPage() {
   return (
-    <Suspense fallback={<div className="py-16 text-center text-sm">Chargement...</div>}>
+    <Suspense
+      fallback={
+        <div className="py-16 text-center text-sm">Chargement...</div>
+      }
+    >
       <ResetForm />
     </Suspense>
   );

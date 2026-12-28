@@ -1,11 +1,16 @@
 "use client";
 
-import React, { Suspense, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowRight, Lock, Mail } from "lucide-react";
 import { useStore } from "@/components/providers/StoreProvider";
+import { PasswordInput } from "@/components/ui/PasswordInput";
+import {
+  GoogleAuthButton,
+  getGoogleOAuthErrorMessage,
+} from "@/components/auth/GoogleAuthButton";
 
 function ConnexionForm() {
   const router = useRouter();
@@ -15,6 +20,17 @@ function ConnexionForm() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  const rawNext = searchParams.get("next");
+  const nextPath =
+    rawNext && rawNext.startsWith("/") && !rawNext.startsWith("//")
+      ? rawNext
+      : "/compte";
+
+  useEffect(() => {
+    const gErr = getGoogleOAuthErrorMessage(searchParams.get("google_error"));
+    if (gErr) setError(gErr);
+  }, [searchParams]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -38,9 +54,8 @@ function ConnexionForm() {
       }
 
       await refreshUser();
-      const next = searchParams.get("next");
-      if (next && next.startsWith("/")) {
-        router.push(next);
+      if (rawNext && rawNext.startsWith("/") && !rawNext.startsWith("//")) {
+        router.push(rawNext);
       } else if (
         data.user?.roleCode === "SUPER_ADMIN" ||
         data.user?.roleCode === "ADMIN" ||
@@ -68,7 +83,7 @@ function ConnexionForm() {
       />
 
       <div className="relative mx-auto max-w-md rounded-[32px] jupiter-glass-card p-8 sm:p-10 shadow-[0_32px_70px_-28px_rgba(109,71,142,0.3)]">
-        <div className="text-center mb-8">
+        <div className="text-center mb-7">
           <div className="w-16 h-16 rounded-2xl bg-white border border-[#A77CC3]/25 flex items-center justify-center mx-auto mb-4 shadow-xs">
             <Image
               src="/images/jupiter-monogram.png"
@@ -90,6 +105,22 @@ function ConnexionForm() {
             {error}
           </div>
         )}
+
+        <div className="space-y-4 mb-5">
+          <GoogleAuthButton
+            mode="login"
+            nextPath={nextPath}
+            fromPath="/connexion"
+            onUnavailableMessage={(msg) => setError(msg)}
+          />
+          <div className="relative flex items-center gap-3">
+            <div className="h-px flex-1 bg-[#A77CC3]/20" />
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#625B70]">
+              ou par email
+            </span>
+            <div className="h-px flex-1 bg-[#A77CC3]/20" />
+          </div>
+        </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
@@ -120,16 +151,14 @@ function ConnexionForm() {
                 Mot de passe oublié ?
               </Link>
             </div>
-            <div className="relative">
-              <Lock className="w-4 h-4 text-[#8B61B0] absolute left-4 top-1/2 -translate-y-1/2" />
-              <input
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full rounded-2xl bg-white/95 border border-[#A77CC3]/25 pl-11 pr-4 py-3 text-sm text-[#1C1824] focus:outline-none focus:border-[#A77CC3] focus:ring-2 focus:ring-[#B9A1E6]/40 transition"
-              />
-            </div>
+            <PasswordInput
+              required
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              leftIcon={<Lock className="w-4 h-4" />}
+              className="w-full rounded-2xl bg-white/95 border border-[#A77CC3]/25 py-3 text-sm text-[#1C1824] focus:outline-none focus:border-[#A77CC3] focus:ring-2 focus:ring-[#B9A1E6]/40 transition"
+            />
           </div>
 
           <button
@@ -145,7 +174,11 @@ function ConnexionForm() {
         <p className="mt-7 text-center text-xs text-[#625B70]">
           Pas encore de compte ?{" "}
           <Link
-            href="/inscription"
+            href={
+              rawNext
+                ? `/inscription?next=${encodeURIComponent(nextPath)}`
+                : "/inscription"
+            }
             className="font-semibold text-[#8B61B0] hover:underline"
           >
             Créer un compte client

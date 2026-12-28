@@ -12,7 +12,9 @@ import {
 import type { SiteSettingsBundle } from "@/lib/settings";
 import type { PublicPaymentMethodOption } from "@/lib/payments/payment-service";
 import type { MaskedPapiConfigSummary } from "@/lib/payments/papi-config";
+import type { MaskedGoogleOAuthSummary } from "@/lib/auth/google-config";
 import { PaymentMethodLogo } from "@/components/payments/PaymentMethodLogo";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 
 export default function AdminParametresPage() {
   const [settings, setSettings] = useState<SiteSettingsBundle | null>(null);
@@ -22,6 +24,8 @@ export default function AdminParametresPage() {
   const [papiConfig, setPapiConfig] = useState<MaskedPapiConfigSummary | null>(
     null
   );
+  const [googleOAuth, setGoogleOAuth] =
+    useState<MaskedGoogleOAuthSummary | null>(null);
   const [canManagePaymentSecrets, setCanManagePaymentSecrets] = useState(false);
 
   const [papiApiKeyInput, setPapiApiKeyInput] = useState("");
@@ -34,6 +38,13 @@ export default function AdminParametresPage() {
   const [papiSavedMsg, setPapiSavedMsg] = useState("");
   const [papiErrorMsg, setPapiErrorMsg] = useState("");
 
+  const [googleClientIdInput, setGoogleClientIdInput] = useState("");
+  const [googleClientSecretInput, setGoogleClientSecretInput] = useState("");
+  const [googleEnabledInput, setGoogleEnabledInput] = useState(true);
+  const [savingGoogle, setSavingGoogle] = useState(false);
+  const [googleSavedMsg, setGoogleSavedMsg] = useState("");
+  const [googleErrorMsg, setGoogleErrorMsg] = useState("");
+
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
@@ -44,6 +55,7 @@ export default function AdminParametresPage() {
           settings: SiteSettingsBundle;
           paymentMethods: PublicPaymentMethodOption[];
           papiConfig?: MaskedPapiConfigSummary | null;
+          googleOAuth?: MaskedGoogleOAuthSummary | null;
           canManagePaymentSecrets?: boolean;
         };
         setSettings(d.settings);
@@ -52,6 +64,10 @@ export default function AdminParametresPage() {
           setPapiConfig(d.papiConfig);
           setPapiBaseUrlInput(d.papiConfig.baseUrl);
           setPapiEnabledInput(d.papiConfig.enabled);
+        }
+        if (d.googleOAuth) {
+          setGoogleOAuth(d.googleOAuth);
+          setGoogleEnabledInput(d.googleOAuth.enabled);
         }
         setCanManagePaymentSecrets(Boolean(d.canManagePaymentSecrets));
       }
@@ -109,6 +125,47 @@ export default function AdminParametresPage() {
       setPapiErrorMsg("Erreur réseau.");
     } finally {
       setSavingPapi(false);
+    }
+  };
+
+  const handleSaveGoogleOAuth = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setGoogleSavedMsg("");
+    setGoogleErrorMsg("");
+    setSavingGoogle(true);
+    try {
+      const res = await fetch("/api/admin/settings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          group: "AUTH_SECRETS",
+          googleOAuth: {
+            clientId: googleClientIdInput.trim() || undefined,
+            clientSecret: googleClientSecretInput.trim() || undefined,
+            enabled: googleEnabledInput,
+          },
+        }),
+      });
+      const d = (await res.json()) as {
+        googleOAuth?: MaskedGoogleOAuthSummary;
+        error?: string;
+      };
+      if (!res.ok) {
+        setGoogleErrorMsg(
+          d.error || "Erreur lors de l'enregistrement Google OAuth."
+        );
+        return;
+      }
+      if (d.googleOAuth) setGoogleOAuth(d.googleOAuth);
+      setGoogleClientIdInput("");
+      setGoogleClientSecretInput("");
+      setGoogleSavedMsg(
+        "Connexion Google OAuth enregistrée et activée immédiatement !"
+      );
+    } catch {
+      setGoogleErrorMsg("Erreur réseau.");
+    } finally {
+      setSavingGoogle(false);
     }
   };
 
@@ -370,8 +427,7 @@ export default function AdminParametresPage() {
                 <label className="block text-xs font-semibold text-[#5F596E] mb-1">
                   Clé API Papi.mg (<code>PAPI_API_KEY</code>)
                 </label>
-                <input
-                  type="password"
+                <PasswordInput
                   autoComplete="off"
                   value={papiApiKeyInput}
                   onChange={(e) => setPapiApiKeyInput(e.target.value)}
@@ -388,8 +444,7 @@ export default function AdminParametresPage() {
                 <label className="block text-xs font-semibold text-[#5F596E] mb-1">
                   Clé signature de paiement (<code>PAPI_WEBHOOK_SECRET</code>)
                 </label>
-                <input
-                  type="password"
+                <PasswordInput
                   autoComplete="off"
                   value={papiWebhookInput}
                   onChange={(e) => setPapiWebhookInput(e.target.value)}
@@ -440,6 +495,114 @@ export default function AdminParametresPage() {
           </form>
         )}
       </div>
+
+      {/* Google OAuth 2.0 Configuration Vault */}
+      {canManagePaymentSecrets && (
+        <div className="rounded-2xl bg-white border border-[#A77CC3]/18 p-6 space-y-5 shadow-2xs">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <KeyRound className="w-5 h-5 text-[#A77CC3]" />
+              <h2 className="font-editorial text-xl font-bold text-[#24212B]">
+                Connexion &amp; Inscription avec Google (OAuth 2.0)
+              </h2>
+            </div>
+            {googleOAuth && (
+              <span
+                className={`rounded-full px-3 py-1 text-[11px] font-bold ${
+                  googleOAuth.configured
+                    ? "bg-emerald-50 text-emerald-700"
+                    : "bg-amber-50 text-amber-700"
+                }`}
+              >
+                {googleOAuth.configured
+                  ? `Actif (${googleOAuth.source === "env" ? ".env" : "MySQL chiffré"})`
+                  : "Clés Google OAuth à renseigner"}
+              </span>
+            )}
+          </div>
+
+          <div className="rounded-xl bg-[#FAF7FE] border border-[#A77CC3]/18 p-4 text-xs text-[#5F596E] space-y-1.5">
+            <p className="font-semibold text-[#24212B]">
+              URI de redirection autorisée à renseigner dans Google Cloud Console :
+            </p>
+            <code className="block rounded-lg bg-white border border-[#A77CC3]/20 px-3 py-2 text-xs font-mono text-[#6D478E] select-all">
+              https://edition-jupiter.com/api/auth/google/callback
+            </code>
+          </div>
+
+          {googleSavedMsg && (
+            <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-2.5 text-xs font-semibold text-emerald-800 flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 shrink-0" /> {googleSavedMsg}
+            </div>
+          )}
+          {googleErrorMsg && (
+            <div className="rounded-xl bg-rose-50 border border-rose-200 px-4 py-2.5 text-xs font-semibold text-rose-700">
+              {googleErrorMsg}
+            </div>
+          )}
+
+          <form onSubmit={handleSaveGoogleOAuth} className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-semibold text-[#5F596E] mb-1">
+                  Google Client ID (<code>GOOGLE_CLIENT_ID</code>)
+                </label>
+                <input
+                  type="text"
+                  autoComplete="off"
+                  value={googleClientIdInput}
+                  onChange={(e) => setGoogleClientIdInput(e.target.value)}
+                  placeholder={
+                    googleOAuth?.clientIdConfigured
+                      ? `Enregistré : ${googleOAuth.clientIdMasked}`
+                      : "xxxx.apps.googleusercontent.com"
+                  }
+                  className="w-full rounded-xl bg-white border border-[#A77CC3]/25 px-3.5 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#5F596E] mb-1">
+                  Google Client Secret (<code>GOOGLE_CLIENT_SECRET</code>)
+                </label>
+                <PasswordInput
+                  autoComplete="off"
+                  value={googleClientSecretInput}
+                  onChange={(e) => setGoogleClientSecretInput(e.target.value)}
+                  placeholder={
+                    googleOAuth?.clientSecretConfigured
+                      ? `Enregistré : ${googleOAuth.clientSecretMasked}`
+                      : "GOCSPX-..."
+                  }
+                  className="w-full rounded-xl bg-white border border-[#A77CC3]/25 px-3.5 py-2 text-sm"
+                />
+              </div>
+            </div>
+
+            <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#24212B] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={googleEnabledInput}
+                onChange={(e) => setGoogleEnabledInput(e.target.checked)}
+                className="accent-[#A77CC3] w-4 h-4"
+              />
+              Activer la connexion &amp; inscription avec Google
+            </label>
+
+            <div>
+              <button
+                type="submit"
+                disabled={savingGoogle}
+                className="inline-flex items-center gap-2 rounded-full jupiter-gradient-bg px-6 py-2.5 text-xs font-semibold text-white cursor-pointer disabled:opacity-60"
+              >
+                <Lock className="w-3.5 h-3.5" />
+                {savingGoogle
+                  ? "Enregistrement sécurisé..."
+                  : "Enregistrer la configuration Google OAuth"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }

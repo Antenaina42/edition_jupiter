@@ -64,3 +64,37 @@ export async function PATCH(request: Request) {
     );
   }
 }
+
+export async function DELETE(request: Request) {
+  if (!verifySameOrigin(request)) {
+    return NextResponse.json({ error: "Origine non autorisée." }, { status: 403 });
+  }
+
+  const { user, errorResponse } = await requireAdmin(PERMISSIONS.CONTENT_MANAGE);
+  if (errorResponse) return errorResponse;
+
+  try {
+    const url = new URL(request.url);
+    const id = url.searchParams.get("id")?.trim();
+    if (!id) {
+      return NextResponse.json({ error: "ID message requis." }, { status: 400 });
+    }
+
+    await prisma.contactMessage.delete({ where: { id } });
+    await logAdminAction({
+      adminUserId: user.id,
+      action: "CONTACT_MESSAGE_DELETE",
+      entityType: "ContactMessage",
+      entityId: id,
+      ipAddress: getClientIp(request.headers),
+    });
+
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    console.error("[API admin messages DELETE]", err);
+    return NextResponse.json(
+      { error: "Erreur lors de la suppression du message." },
+      { status: 500 }
+    );
+  }
+}

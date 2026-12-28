@@ -2,7 +2,12 @@ import { describe, it, expect } from "vitest";
 import { calculateCouponDiscount, getEffectiveBookPrice } from "@/lib/orders";
 import { signOrderAccessToken, verifyOrderAccessToken } from "@/lib/order-access";
 import { checkRateLimit } from "@/lib/rate-limit";
-import { validateMalagasyPhone } from "@/lib/validation";
+import {
+  passwordChangeSchema,
+  registerSchema,
+  resetPasswordSchema,
+  validateMalagasyPhone,
+} from "@/lib/validation";
 import {
   getAvailableBookQuantity,
   isBookInStock,
@@ -122,5 +127,43 @@ describe("Orders, Coupons, RBAC & Security Helpers", () => {
     ).toBe(false);
     expect(isCompactDemoCover("/uploads/books/demo-koreen.webp", true)).toBe(true);
     expect(isCompactDemoCover("/uploads/books/p0001.webp", false)).toBe(false);
+  });
+
+  it("exige la cohérence de la double confirmation de mot de passe", () => {
+    const badReg = registerSchema.safeParse({
+      firstName: "Aina",
+      lastName: "Rakoto",
+      email: "aina@example.com",
+      phone: "0341234567",
+      password: "Password123!",
+      confirmPassword: "DifferentPassword!",
+    });
+    expect(badReg.success).toBe(false);
+
+    const goodReg = registerSchema.safeParse({
+      firstName: "Aina",
+      lastName: "Rakoto",
+      email: "aina@example.com",
+      phone: "0341234567",
+      password: "Password123!",
+      confirmPassword: "Password123!",
+    });
+    expect(goodReg.success).toBe(true);
+
+    expect(
+      passwordChangeSchema.safeParse({
+        currentPassword: "OldPassword1!",
+        newPassword: "NewPassword123!",
+        confirmNewPassword: "MismatchPassword!",
+      }).success
+    ).toBe(false);
+
+    expect(
+      resetPasswordSchema.safeParse({
+        token: "1234567890abcdef1234567890abcdef",
+        password: "NewPassword123!",
+        confirmPassword: "NewPassword123!",
+      }).success
+    ).toBe(true);
   });
 });

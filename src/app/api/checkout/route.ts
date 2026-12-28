@@ -26,6 +26,17 @@ export async function POST(request: Request) {
   }
 
   try {
+    const sessionUser = await getSessionUser();
+    if (!sessionUser) {
+      return NextResponse.json(
+        {
+          error:
+            "Veuillez créer un compte ou vous connecter pour finaliser votre commande.",
+        },
+        { status: 401 }
+      );
+    }
+
     const body = await request.json();
     const parsed = checkoutSchema.safeParse(body);
     if (!parsed.success) {
@@ -61,10 +72,8 @@ export async function POST(request: Request) {
       );
     }
 
-    const sessionUser = await getSessionUser();
-
     const { order, reused } = await createOrderWithReservation({
-      userId: sessionUser?.id ?? null,
+      userId: sessionUser.id,
       customerFirstName: data.customerFirstName,
       customerLastName: data.customerLastName,
       customerEmail: data.customerEmail,
