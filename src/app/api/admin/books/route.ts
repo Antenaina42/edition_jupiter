@@ -12,11 +12,16 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const q = searchParams.get("q")?.trim() || "";
   const status = searchParams.get("status")?.trim() || "";
+  const catalogType = searchParams.get("catalogType")?.trim() || "";
 
   const books = await prisma.book.findMany({
     where: {
       deletedAt: null,
       ...(status === "DRAFT" || status === "PUBLISHED" ? { status } : {}),
+      ...(catalogType === "JUPITER_EDITION" ||
+      catalogType === "LIBRARY_SELECTION"
+        ? { catalogType }
+        : {}),
       ...(q
         ? {
             OR: [
@@ -91,7 +96,11 @@ export async function POST(request: Request) {
           stockQty: d.stockQty,
           lowStockThreshold: d.lowStockThreshold,
           coverImageUrl: d.coverImageUrl,
+          coverSpreadUrl: d.coverSpreadUrl || null,
+          spineImageUrl: d.spineImageUrl || null,
+          backCoverImageUrl: d.backCoverImageUrl || null,
           previewPdfUrl: d.previewPdfUrl || null,
+          catalogType: d.catalogType,
           status: d.status,
           isFeatured: d.isFeatured,
           isDemo: d.isDemo,

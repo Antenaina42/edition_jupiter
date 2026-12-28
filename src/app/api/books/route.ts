@@ -11,6 +11,7 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const q = searchParams.get("q")?.trim() || "";
     const category = searchParams.get("category")?.trim() || "";
+    const catalogType = searchParams.get("catalogType")?.trim() || "";
     const availability = searchParams.get("availability")?.trim() || "all";
     const sort = searchParams.get("sort")?.trim() || "newest";
     const featured = searchParams.get("featured");
@@ -38,6 +39,13 @@ export async function GET(request: Request) {
 
     if (category && category !== "all") {
       where.category = { slug: category, deletedAt: null };
+    }
+
+    if (
+      catalogType === "JUPITER_EDITION" ||
+      catalogType === "LIBRARY_SELECTION"
+    ) {
+      where.catalogType = catalogType;
     }
 
     if (featured === "true") {

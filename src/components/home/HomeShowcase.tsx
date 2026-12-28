@@ -7,9 +7,11 @@ import { motion } from "framer-motion";
 import {
   ArrowRight,
   ArrowUpRight,
+  BookMarked,
   BookOpen,
   Box,
   Compass,
+  Crown,
   Layers,
   ShieldCheck,
   Sparkles,
@@ -17,6 +19,7 @@ import {
 } from "lucide-react";
 import { JupiterUniverse3D } from "@/components/three/JupiterUniverse3D";
 import { Tilt3DCard } from "@/components/three/Tilt3DCard";
+import { Book3DPreview } from "@/components/three/Book3DPreview";
 import { BookCard, type BookCardData } from "@/components/books/BookCard";
 import type { SiteSettingsBundle } from "@/lib/settings";
 import { formatMGA } from "@/lib/constants";
@@ -33,7 +36,10 @@ interface CategoryCard {
 interface HomeShowcaseProps {
   settings: SiteSettingsBundle;
   totalBooksCount: number;
-  newestBooks: BookCardData[];
+  jupiterCount: number;
+  libraryCount: number;
+  jupiterEditionBooks: BookCardData[];
+  libraryBooks: BookCardData[];
   bestSellers: BookCardData[];
   editorialBooks: BookCardData[];
   categories: CategoryCard[];
@@ -41,11 +47,11 @@ interface HomeShowcaseProps {
 
 const MARQUEE_ITEMS = [
   "MAISON D'ÉDITION JUPITER",
+  "ÉDITIONS JUPITER ORIGINALES",
+  "SÉLECTION LIBRAIRIE 3D",
   "AUTEURS MALAGASY",
   "LANGUE CORÉENNE",
   "IMPRESSION À LA COMMANDE",
-  "DÉVELOPPEMENT PERSONNEL",
-  "BUSINESS & LEADERSHIP",
   "LIVRAISON NATIONALE MADAGASCAR",
   "PAIEMENT PAPI.MG SÉCURISÉ",
 ];
@@ -53,13 +59,18 @@ const MARQUEE_ITEMS = [
 export function HomeShowcase({
   settings,
   totalBooksCount,
-  newestBooks,
+  jupiterCount,
+  libraryCount,
+  jupiterEditionBooks,
+  libraryBooks,
   bestSellers,
   editorialBooks,
   categories,
 }: HomeShowcaseProps) {
   const heroBooks = (
-    editorialBooks.length > 0 ? editorialBooks : newestBooks
+    editorialBooks.length > 0
+      ? editorialBooks
+      : [...jupiterEditionBooks, ...libraryBooks]
   ).slice(0, 5);
   const heroCoverUrls = heroBooks.map((b) => b.coverImageUrl);
 
@@ -72,7 +83,6 @@ export function HomeShowcase({
           ACT 1 — CINEMATIC LUMINOUS 3D STUDIO HERO
       ===================================================================== */}
       <section className="relative overflow-hidden pt-4 pb-16 sm:pt-8 sm:pb-24">
-        {/* Soft atmospheric pastel light glows */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -top-24 right-[-6%] w-[560px] h-[560px] rounded-full blur-3xl opacity-45"
@@ -122,48 +132,55 @@ export function HomeShowcase({
                 {settings.heroDescription}
               </p>
 
-              {/* Sculptural CTA Buttons */}
+              {/* Dual-Catalog Sculptural CTA Buttons */}
               <div className="flex flex-wrap items-center gap-3.5 pt-1">
                 <Link
-                  href="/boutique"
-                  className="group inline-flex items-center gap-2.5 rounded-full jupiter-gradient-bg px-8 py-4 text-sm font-semibold text-white shadow-[0_18px_36px_-12px_rgba(152,107,189,0.8)] hover:shadow-[0_22px_44px_-10px_rgba(152,107,189,0.92)] hover:-translate-y-0.5 transition-all"
+                  href="/boutique?catalogType=JUPITER_EDITION"
+                  className="group inline-flex items-center gap-2.5 rounded-full jupiter-gradient-bg px-7 py-4 text-sm font-semibold text-white shadow-[0_18px_36px_-12px_rgba(152,107,189,0.8)] hover:shadow-[0_22px_44px_-10px_rgba(152,107,189,0.92)] hover:-translate-y-0.5 transition-all"
                 >
-                  <span>Explorer la boutique</span>
+                  <Crown className="w-4 h-4" />
+                  <span>Éditions Jupiter</span>
                   <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
                 </Link>
                 <Link
-                  href="/collections"
+                  href="/boutique?catalogType=LIBRARY_SELECTION"
                   className="inline-flex items-center gap-2 rounded-full jupiter-glass px-7 py-4 text-sm font-semibold text-[#1C1824] hover:bg-white transition"
                 >
-                  <Compass className="w-4 h-4 text-[#8B61B0]" />
-                  <span>Nos collections</span>
+                  <BookMarked className="w-4 h-4 text-[#8B61B0]" />
+                  <span>Sélection Librairie</span>
                 </Link>
               </div>
 
               {/* Luminous Metrics Glass Strip */}
               <div className="pt-4 grid grid-cols-3 gap-3 max-w-lg">
+                <Link
+                  href="/boutique?catalogType=JUPITER_EDITION"
+                  className="rounded-2xl jupiter-glass-card px-4 py-3.5 hover:border-[#A77CC3]/45 transition"
+                >
+                  <p className="font-editorial text-2xl sm:text-3xl font-bold jupiter-gradient-text tabular-nums">
+                    {jupiterCount || jupiterEditionBooks.length}
+                  </p>
+                  <p className="text-[11px] font-medium text-[#625B70] mt-0.5">
+                    Éditions Jupiter
+                  </p>
+                </Link>
+                <Link
+                  href="/boutique?catalogType=LIBRARY_SELECTION"
+                  className="rounded-2xl jupiter-glass-card px-4 py-3.5 hover:border-[#A77CC3]/45 transition"
+                >
+                  <p className="font-editorial text-2xl sm:text-3xl font-bold text-[#1C1824] tabular-nums">
+                    {libraryCount || libraryBooks.length}
+                  </p>
+                  <p className="text-[11px] font-medium text-[#625B70] mt-0.5">
+                    Sélection Librairie
+                  </p>
+                </Link>
                 <div className="rounded-2xl jupiter-glass-card px-4 py-3.5">
                   <p className="font-editorial text-2xl sm:text-3xl font-bold text-[#1C1824] tabular-nums">
-                    {totalBooksCount || newestBooks.length}
+                    {totalBooksCount || jupiterEditionBooks.length + libraryBooks.length}
                   </p>
                   <p className="text-[11px] font-medium text-[#625B70] mt-0.5">
-                    Titres édités
-                  </p>
-                </div>
-                <div className="rounded-2xl jupiter-glass-card px-4 py-3.5">
-                  <p className="font-editorial text-2xl sm:text-3xl font-bold text-[#1C1824] tabular-nums">
-                    {categories.length}
-                  </p>
-                  <p className="text-[11px] font-medium text-[#625B70] mt-0.5">
-                    Collections
-                  </p>
-                </div>
-                <div className="rounded-2xl jupiter-glass-card px-4 py-3.5">
-                  <p className="font-editorial text-2xl sm:text-3xl font-bold jupiter-gradient-text">
-                    MGA
-                  </p>
-                  <p className="text-[11px] font-medium text-[#625B70] mt-0.5">
-                    Paiement Papi.mg
+                    Livres en 3D
                   </p>
                 </div>
               </div>
@@ -177,7 +194,6 @@ export function HomeShowcase({
               className="lg:col-span-6 relative"
             >
               <div className="relative rounded-[36px] jupiter-glass-card p-3 sm:p-4 overflow-hidden">
-                {/* Soft inner radial light */}
                 <div
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-0"
@@ -187,7 +203,6 @@ export function HomeShowcase({
                   }}
                 />
 
-                {/* Real WebGL 3D Canvas */}
                 <div className="relative z-10 w-full h-[350px] sm:h-[430px] lg:h-[480px]">
                   <JupiterUniverse3D
                     className="w-full h-full"
@@ -197,7 +212,6 @@ export function HomeShowcase({
                   />
                 </div>
 
-                {/* Floating Glass Badges around the 3D Stage */}
                 <div className="pointer-events-none absolute top-5 left-5 z-20 inline-flex items-center gap-1.5 rounded-full jupiter-glass px-3.5 py-1.5 text-[11px] font-semibold text-[#6D478E]">
                   <Box className="w-3.5 h-3.5" />
                   <span>Globe 3D interactif • Glissez</span>
@@ -213,7 +227,6 @@ export function HomeShowcase({
                   </div>
                 </div>
 
-                {/* Mini 3D Book Preview Ribbon at Bottom Left */}
                 {heroBooks.length > 0 && (
                   <div className="relative sm:absolute sm:bottom-5 sm:left-5 z-20 mt-2 sm:mt-0 flex items-center gap-2 px-2 pb-2 sm:p-0">
                     {heroBooks.slice(0, 4).map((book) => (
@@ -259,41 +272,91 @@ export function HomeShowcase({
       </div>
 
       {/* =====================================================================
-          ACT 2 — NOUVEAUTÉS & PARUTIONS (3D BOOK GALLERY)
+          ACT 2A — LES ÉDITIONS JUPITER (FLAGSHIP 3D PUBLISHED WORKS)
       ===================================================================== */}
       <section className="py-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-12">
           <div>
             <p className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.26em] text-[#8B61B0] mb-2">
-              <Layers className="w-3.5 h-3.5" /> Galerie 3D dynamique
+              <Crown className="w-3.5 h-3.5" /> Publiés par notre maison • Aperçus 3D
             </p>
             <h2 className="font-editorial text-3xl sm:text-5xl font-bold text-[#1C1824] tracking-tight">
-              Nouveautés &amp;{" "}
+              Les{" "}
               <span className="italic font-normal jupiter-gradient-text">
-                Parutions
+                Éditions Jupiter
               </span>
             </h2>
+            <p className="text-sm text-[#625B70] mt-2 max-w-2xl">
+              Nos ouvrages officiellement édités par Maison d&apos;Édition
+              Jupiter — cliquez sur « 3D » pour retourner chaque livre et lire
+              sa 4e de couverture.
+            </p>
           </div>
           <Link
-            href="/boutique?sort=newest"
-            className="group inline-flex items-center gap-2 rounded-full jupiter-glass px-5 py-2.5 text-xs font-semibold text-[#6D478E] hover:bg-white transition self-start sm:self-auto"
+            href="/boutique?catalogType=JUPITER_EDITION"
+            className="group inline-flex items-center gap-2 rounded-full jupiter-gradient-bg px-5 py-2.5 text-xs font-semibold text-white shadow-sm hover:opacity-95 transition self-start sm:self-auto"
           >
-            Voir les {totalBooksCount || newestBooks.length} ouvrages
+            Voir les {jupiterCount || jupiterEditionBooks.length} Éditions Jupiter
             <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
           </Link>
         </div>
 
-        {newestBooks.length === 0 ? (
+        {jupiterEditionBooks.length === 0 ? (
           <div className="rounded-3xl jupiter-glass-card p-12 text-center text-sm text-[#625B70]">
-            Les ouvrages du catalogue apparaîtront ici dès l&apos;initialisation de la base MySQL.
+            Les Éditions Jupiter apparaîtront ici dès leur publication.
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-7">
-            {newestBooks.map((book) => (
+            {jupiterEditionBooks.map((book) => (
               <BookCard key={book.id} book={book} />
             ))}
           </div>
         )}
+      </section>
+
+      {/* =====================================================================
+          ACT 2B — SÉLECTION LIBRAIRIE (3D BOOKSTORE CURATION)
+      ===================================================================== */}
+      <section className="py-20 border-t border-[#A77CC3]/12 bg-gradient-to-b from-[#FAF7FE]/70 via-white to-[#FAF7FE]/70">
+        <div className="px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-12">
+            <div>
+              <p className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.26em] text-[#8B61B0] mb-2">
+                <Layers className="w-3.5 h-3.5" /> Ouvrages sélectionnés &amp; distribués
+              </p>
+              <h2 className="font-editorial text-3xl sm:text-5xl font-bold text-[#1C1824] tracking-tight">
+                Sélection{" "}
+                <span className="italic font-normal jupiter-gradient-text">
+                  Librairie
+                </span>
+              </h2>
+              <p className="text-sm text-[#625B70] mt-2 max-w-2xl">
+                Notre bibliothèque internationale de référence en développement
+                personnel, business, finance, langue coréenne et culture
+                générale — présentée en 3D complète.
+              </p>
+            </div>
+            <Link
+              href="/boutique?catalogType=LIBRARY_SELECTION"
+              className="group inline-flex items-center gap-2 rounded-full jupiter-glass px-5 py-2.5 text-xs font-semibold text-[#6D478E] hover:bg-white transition self-start sm:self-auto"
+            >
+              Voir les {libraryCount || libraryBooks.length} titres Librairie
+              <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
+            </Link>
+          </div>
+
+          {libraryBooks.length === 0 ? (
+            <div className="rounded-3xl jupiter-glass-card p-12 text-center text-sm text-[#625B70]">
+              Les ouvrages de la librairie apparaîtront ici dès l&apos;initialisation de la base MySQL.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-7">
+              {libraryBooks.map((book) => (
+                <BookCard key={book.id} book={book} />
+              ))}
+            </div>
+          )}
+        </div>
       </section>
 
       {/* =====================================================================
@@ -322,7 +385,6 @@ export function HomeShowcase({
             </Link>
           </div>
 
-          {/* Top 2 Hero Bento Collection Portals */}
           {featuredCollections.length > 0 && (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
               {featuredCollections.map((cat, idx) => (
@@ -355,18 +417,12 @@ export function HomeShowcase({
                     </div>
 
                     {cat.imageUrl && (
-                      <div className="book-3d-scene shrink-0">
-                        <div className="book-3d-object relative w-28 sm:w-32 aspect-[3/4] rounded-r-md overflow-hidden bg-white border border-white">
-                          <Image
-                            src={cat.imageUrl}
-                            alt={cat.name}
-                            fill
-                            unoptimized
-                            sizes="140px"
-                            className="object-cover"
-                          />
-                          <div className="pointer-events-none absolute inset-0 book-3d-spine-crease" />
-                        </div>
+                      <div className="shrink-0">
+                        <Book3DPreview
+                          title={cat.name}
+                          coverImageUrl={cat.imageUrl}
+                          size="sm"
+                        />
                       </div>
                     )}
                   </Link>
@@ -375,7 +431,6 @@ export function HomeShowcase({
             </div>
           )}
 
-          {/* Secondary Collections Pearl Bento Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {otherCollections.map((cat) => (
               <Tilt3DCard key={cat.id} maxTilt={6} className="rounded-3xl">
@@ -561,28 +616,30 @@ export function HomeShowcase({
                   href={`/livres/${book.slug}`}
                   className="group flex flex-col sm:flex-row gap-7 rounded-[30px] jupiter-glass-card p-6 sm:p-7 hover:border-[#A77CC3]/45 transition-all h-full items-center"
                 >
-                  <div className="book-3d-scene shrink-0 py-2">
-                    <div className="relative flex items-stretch">
-                      <div className="book-3d-object relative w-36 sm:w-40 aspect-[3/4] rounded-r-md overflow-hidden bg-white border border-white">
-                        <Image
-                          src={book.coverImageUrl}
-                          alt={book.title}
-                          fill
-                          unoptimized
-                          sizes="180px"
-                          className="object-cover"
-                        />
-                        <div className="pointer-events-none absolute inset-0 book-3d-spine-crease" />
-                      </div>
-                      <div className="w-[7px] my-[4px] -ml-[2px] rounded-r-[3px] book-3d-pages" />
-                    </div>
+                  <div className="shrink-0 px-3 py-2">
+                    <Book3DPreview
+                      title={book.title}
+                      authorName={book.author.name}
+                      coverImageUrl={book.coverImageUrl}
+                      spineImageUrl={book.spineImageUrl}
+                      backCoverImageUrl={book.backCoverImageUrl}
+                      size="md"
+                    />
                   </div>
 
                   <div className="flex flex-col justify-between flex-1 h-full space-y-4">
                     <div>
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-white border border-[#A77CC3]/25 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#6D478E] mb-3">
-                        {book.category.name}
-                      </span>
+                      <div className="flex flex-wrap items-center gap-2 mb-3">
+                        <span className="inline-flex items-center gap-1 rounded-full jupiter-gradient-bg px-3 py-1 text-[10px] font-bold text-white">
+                          <Crown className="w-3 h-3" />
+                          {book.catalogType === "JUPITER_EDITION"
+                            ? "Édition Jupiter"
+                            : "Sélection Librairie"}
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-white border border-[#A77CC3]/25 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#6D478E]">
+                          {book.category.name}
+                        </span>
+                      </div>
                       <h3 className="font-editorial text-2xl font-bold text-[#1C1824] group-hover:text-[#6D478E] transition-colors mb-1.5 leading-snug">
                         {book.title}
                       </h3>

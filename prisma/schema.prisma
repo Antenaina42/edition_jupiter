@@ -13,6 +13,11 @@ enum BookStatus {
   PUBLISHED
 }
 
+enum BookCatalogType {
+  JUPITER_EDITION
+  LIBRARY_SELECTION
+}
+
 enum OrderStatus {
   PENDING_PAYMENT
   PAYMENT_CONFIRMED
@@ -213,7 +218,11 @@ model Book {
   reservedQty        Int             @default(0)
   lowStockThreshold  Int             @default(5)
   coverImageUrl      String          @db.VarChar(500)
+  coverSpreadUrl     String?         @db.VarChar(500)
+  spineImageUrl      String?         @db.VarChar(500)
+  backCoverImageUrl  String?         @db.VarChar(500)
   previewPdfUrl      String?         @db.VarChar(500)
+  catalogType        BookCatalogType @default(LIBRARY_SELECTION)
   status             BookStatus      @default(PUBLISHED)
   isFeatured         Boolean         @default(false)
   isDemo             Boolean         @default(false)
@@ -233,6 +242,7 @@ model Book {
   favorites          Favorite[]
 
   @@index([status, deletedAt, createdAt])
+  @@index([catalogType, status, deletedAt])
   @@index([categoryId, status])
   @@index([authorId])
   @@index([isFeatured, status])

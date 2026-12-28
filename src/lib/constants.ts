@@ -88,6 +88,31 @@ export const ROLE_PERMISSIONS_MAP: Record<RoleCode, PermissionCode[]> = {
   CUSTOMER: [],
 };
 
+export const BOOK_CATALOG_TYPES = {
+  JUPITER_EDITION: "JUPITER_EDITION",
+  LIBRARY_SELECTION: "LIBRARY_SELECTION",
+} as const;
+
+export type BookCatalogTypeCode =
+  (typeof BOOK_CATALOG_TYPES)[keyof typeof BOOK_CATALOG_TYPES];
+
+export const CATALOG_TYPE_LABELS: Record<BookCatalogTypeCode, string> = {
+  JUPITER_EDITION: "Éditions Jupiter",
+  LIBRARY_SELECTION: "Sélection Librairie",
+};
+
+export const CATALOG_TYPE_SHORT_LABELS: Record<BookCatalogTypeCode, string> = {
+  JUPITER_EDITION: "Édition Jupiter",
+  LIBRARY_SELECTION: "Librairie",
+};
+
+export const CATALOG_TYPE_DESCRIPTIONS: Record<BookCatalogTypeCode, string> = {
+  JUPITER_EDITION:
+    "Ouvrage officiellement édité et publié par Maison d'Édition Jupiter.",
+  LIBRARY_SELECTION:
+    "Ouvrage d'un autre éditeur sélectionné et vendu dans notre librairie.",
+};
+
 export const ORDER_STATUS_LABELS: Record<string, string> = {
   PENDING_PAYMENT: "En attente de paiement",
   PAYMENT_CONFIRMED: "Paiement confirmé",

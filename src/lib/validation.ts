@@ -62,8 +62,14 @@ export const bookPayloadSchema = z.object({
   stockQty: z.coerce.number().int().min(0).default(0),
   lowStockThreshold: z.coerce.number().int().min(0).default(5),
   coverImageUrl: z.string().trim().min(1, "Image de couverture requise").max(500),
+  coverSpreadUrl: z.string().trim().max(500).nullable().optional(),
+  spineImageUrl: z.string().trim().max(500).nullable().optional(),
+  backCoverImageUrl: z.string().trim().max(500).nullable().optional(),
   galleryUrls: z.array(z.string().trim().max(500)).optional(),
   previewPdfUrl: z.string().trim().max(500).nullable().optional(),
+  catalogType: z
+    .enum(["JUPITER_EDITION", "LIBRARY_SELECTION"])
+    .default("LIBRARY_SELECTION"),
   status: z.enum(["DRAFT", "PUBLISHED"]).default("PUBLISHED"),
   isFeatured: z.boolean().default(false),
   isDemo: z.boolean().default(false),

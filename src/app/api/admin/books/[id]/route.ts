@@ -124,10 +124,23 @@ export async function PATCH(
           stockQty: nextStock,
           lowStockThreshold: d.lowStockThreshold ?? existing.lowStockThreshold,
           coverImageUrl: d.coverImageUrl ?? existing.coverImageUrl,
+          coverSpreadUrl:
+            d.coverSpreadUrl !== undefined
+              ? d.coverSpreadUrl
+              : existing.coverSpreadUrl,
+          spineImageUrl:
+            d.spineImageUrl !== undefined
+              ? d.spineImageUrl
+              : existing.spineImageUrl,
+          backCoverImageUrl:
+            d.backCoverImageUrl !== undefined
+              ? d.backCoverImageUrl
+              : existing.backCoverImageUrl,
           previewPdfUrl:
             d.previewPdfUrl !== undefined
               ? d.previewPdfUrl
               : existing.previewPdfUrl,
+          catalogType: d.catalogType ?? existing.catalogType,
           status: d.status ?? existing.status,
           isFeatured: d.isFeatured ?? existing.isFeatured,
           isDemo: d.isDemo ?? existing.isDemo,

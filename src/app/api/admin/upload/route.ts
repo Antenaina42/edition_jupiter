@@ -5,8 +5,10 @@ import path from "path";
 import sharp from "sharp";
 import { requireAdmin, verifySameOrigin } from "@/lib/auth";
 import { PERMISSIONS } from "@/lib/constants";
+import { sliceAndSaveCoverSpread } from "@/lib/cover-spread";
 
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // 10 MB for standard images
+const MAX_SPREAD_BYTES = 28 * 1024 * 1024; // 28 MB for full HD print cover spreads
 const MAX_PDF_BYTES = 15 * 1024 * 1024; // 15 MB
 
 function isPdfSignature(buf: Buffer): boolean {
@@ -25,6 +27,7 @@ export async function POST(request: Request) {
     const formData = await request.formData();
     const file = formData.get("file");
     const kind = String(formData.get("kind") || "image");
+    const spinePercentRaw = formData.get("spinePercent");
 
     if (!(file instanceof File)) {
       return NextResponse.json({ error: "Aucun fichier reçu." }, { status: 400 });
@@ -54,13 +57,6 @@ export async function POST(request: Request) {
       return NextResponse.json({ url: `/uploads/custom/${filename}` }, { status: 201 });
     }
 
-    if (buffer.length > MAX_IMAGE_BYTES) {
-      return NextResponse.json(
-        { error: "L'image dépasse la taille maximale de 5 Mo." },
-        { status: 400 }
-      );
-    }
-
     const allowedMimes = new Set([
       "image/jpeg",
       "image/png",
@@ -70,6 +66,46 @@ export async function POST(request: Request) {
     if (!allowedMimes.has(file.type)) {
       return NextResponse.json(
         { error: "Format d'image non supporté (JPEG, PNG, WebP, AVIF uniquement)." },
+        { status: 400 }
+      );
+    }
+
+    // Full 3D Cover Spread [Back | Spine | Front] auto-slicer
+    if (kind === "cover-spread") {
+      if (buffer.length > MAX_SPREAD_BYTES) {
+        return NextResponse.json(
+          { error: "La planche de couverture dépasse la limite de 28 Mo." },
+          { status: 400 }
+        );
+      }
+
+      const parsedSpine =
+        spinePercentRaw !== null ? Number(spinePercentRaw) : undefined;
+      const prefix = `book3d-${Date.now()}-${crypto.randomBytes(5).toString("hex")}`;
+      const sliced = await sliceAndSaveCoverSpread({
+        buffer,
+        outputDir: uploadDir,
+        publicBaseUrl: "/uploads/custom",
+        filePrefix: prefix,
+        spinePercent: Number.isFinite(parsedSpine) ? parsedSpine : 5.2,
+      });
+
+      return NextResponse.json(
+        {
+          url: sliced.coverImageUrl,
+          coverImageUrl: sliced.coverImageUrl,
+          spineImageUrl: sliced.spineImageUrl,
+          backCoverImageUrl: sliced.backCoverImageUrl,
+          coverSpreadUrl: sliced.coverSpreadUrl,
+          spinePercent: sliced.spinePercent,
+        },
+        { status: 201 }
+      );
+    }
+
+    if (buffer.length > MAX_IMAGE_BYTES) {
+      return NextResponse.json(
+        { error: "L'image dépasse la taille maximale de 10 Mo." },
         { status: 400 }
       );
     }
@@ -87,9 +123,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ url: `/uploads/custom/${filename}` }, { status: 201 });
   } catch (err) {
     console.error("[API admin upload]", err);
-    return NextResponse.json(
-      { error: "Fichier invalide ou erreur lors de l'importation." },
-      { status: 400 }
-    );
+    const message =
+      err instanceof Error
+        ? err.message
+        : "Fichier invalide ou erreur lors de l'importation.";
+    return NextResponse.json({ error: message }, { status: 400 });
   }
 }

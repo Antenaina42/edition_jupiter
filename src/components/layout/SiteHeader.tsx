@@ -35,7 +35,8 @@ interface QuickBookResult {
 
 const NAV_LINKS = [
   { href: "/", label: "Accueil" },
-  { href: "/boutique", label: "Boutique" },
+  { href: "/boutique?catalogType=JUPITER_EDITION", label: "Éditions Jupiter" },
+  { href: "/boutique?catalogType=LIBRARY_SELECTION", label: "Librairie" },
   { href: "/collections", label: "Collections" },
   { href: "/a-propos", label: "À propos" },
   { href: "/contact", label: "Contact" },
@@ -51,6 +52,18 @@ export function SiteHeader({ shopName, logoUrl }: SiteHeaderProps) {
   const [quickResults, setQuickResults] = useState<QuickBookResult[]>([]);
   const [searching, setSearching] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [activeCatalogParam, setActiveCatalogParam] = useState<string | null>(null);
+
+  useEffect(() => {
+    const syncSearch = () => {
+      if (typeof window === "undefined") return;
+      const sp = new URLSearchParams(window.location.search);
+      setActiveCatalogParam(sp.get("catalogType"));
+    };
+    syncSearch();
+    window.addEventListener("popstate", syncSearch);
+    return () => window.removeEventListener("popstate", syncSearch);
+  }, [pathname]);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 18);
@@ -168,12 +181,27 @@ export function SiteHeader({ shopName, logoUrl }: SiteHeaderProps) {
                 const active =
                   link.href === "/"
                     ? pathname === "/"
+                    : link.href.includes("catalogType=JUPITER_EDITION")
+                    ? pathname === "/boutique" &&
+                      activeCatalogParam === "JUPITER_EDITION"
+                    : link.href.includes("catalogType=LIBRARY_SELECTION")
+                    ? pathname === "/boutique" &&
+                      activeCatalogParam !== "JUPITER_EDITION"
                     : pathname?.startsWith(link.href);
                 return (
                   <Link
                     key={link.href}
                     href={link.href}
-                    className={`relative px-4 py-1.5 rounded-full text-xs font-semibold tracking-wide transition-colors ${
+                    onClick={() => {
+                      if (link.href.includes("catalogType=JUPITER_EDITION")) {
+                        setActiveCatalogParam("JUPITER_EDITION");
+                      } else if (link.href.includes("catalogType=LIBRARY_SELECTION")) {
+                        setActiveCatalogParam("LIBRARY_SELECTION");
+                      } else {
+                        setActiveCatalogParam(null);
+                      }
+                    }}
+                    className={`relative px-3.5 py-1.5 rounded-full text-xs font-semibold tracking-wide transition-colors whitespace-nowrap ${
                       active
                         ? "text-[#6D478E]"
                         : "text-[#474156] hover:text-[#6D478E]"

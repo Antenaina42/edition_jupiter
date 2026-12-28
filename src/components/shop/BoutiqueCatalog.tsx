@@ -2,13 +2,15 @@
 
 import React, { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
+  BookMarked,
   Box,
   ChevronLeft,
   ChevronRight,
+  Crown,
   Grid3X3,
+  Layers,
   List,
   RotateCcw,
   Search,
@@ -18,6 +20,7 @@ import {
   X,
 } from "lucide-react";
 import { BookCard, type BookCardData } from "@/components/books/BookCard";
+import { Book3DPreview } from "@/components/three/Book3DPreview";
 import { formatMGA, getAvailableBookQuantity } from "@/lib/constants";
 import { useStore } from "@/components/providers/StoreProvider";
 
@@ -32,18 +35,31 @@ interface BoutiqueCatalogProps {
   initialBooks: BookCardData[];
   initialTotal: number;
   initialTotalPages: number;
+  allCount: number;
+  jupiterCount: number;
+  libraryCount: number;
   categories: CategoryItem[];
 }
+
+type CatalogFilterValue = "all" | "JUPITER_EDITION" | "LIBRARY_SELECTION";
 
 export function BoutiqueCatalog({
   initialBooks,
   initialTotal,
   initialTotalPages,
+  allCount,
+  jupiterCount,
+  libraryCount,
   categories,
 }: BoutiqueCatalogProps) {
   const searchParams = useSearchParams();
   const router = useRouter();
   const { addToCart } = useStore();
+
+  const parseCatalogParam = (val: string | null): CatalogFilterValue => {
+    if (val === "JUPITER_EDITION" || val === "LIBRARY_SELECTION") return val;
+    return "all";
+  };
 
   const [books, setBooks] = useState<BookCardData[]>(initialBooks);
   const [total, setTotal] = useState(initialTotal);
@@ -51,6 +67,9 @@ export function BoutiqueCatalog({
   const [loading, setLoading] = useState(false);
 
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+  const [catalogType, setCatalogType] = useState<CatalogFilterValue>(
+    parseCatalogParam(searchParams.get("catalogType"))
+  );
   const [q, setQ] = useState(searchParams.get("q") || "");
   const [category, setCategory] = useState(
     searchParams.get("category") || "all"
@@ -63,9 +82,22 @@ export function BoutiqueCatalog({
   const [maxPrice, setMaxPrice] = useState(searchParams.get("maxPrice") || "");
   const [page, setPage] = useState(Number(searchParams.get("page") || 1));
 
+  // Keep local catalogType synced when user clicks Header links (/boutique?catalogType=...)
+  const urlCatalogType = parseCatalogParam(searchParams.get("catalogType"));
+  useEffect(() => {
+    setCatalogType((prev) => {
+      if (prev !== urlCatalogType) {
+        setPage(1);
+        return urlCatalogType;
+      }
+      return prev;
+    });
+  }, [urlCatalogType]);
+
   const fetchCatalog = useCallback(
     async (opts: {
       q: string;
+      catalogType: CatalogFilterValue;
       category: string;
       availability: string;
       sort: string;
@@ -76,6 +108,8 @@ export function BoutiqueCatalog({
       setLoading(true);
       const params = new URLSearchParams();
       if (opts.q.trim()) params.set("q", opts.q.trim());
+      if (opts.catalogType !== "all")
+        params.set("catalogType", opts.catalogType);
       if (opts.category && opts.category !== "all")
         params.set("category", opts.category);
       if (opts.availability && opts.availability !== "all")
@@ -110,6 +144,7 @@ export function BoutiqueCatalog({
   useEffect(() => {
     const timer = setTimeout(() => {
       const params = new URLSearchParams();
+      if (catalogType !== "all") params.set("catalogType", catalogType);
       if (q.trim()) params.set("q", q.trim());
       if (category !== "all") params.set("category", category);
       if (availability !== "all") params.set("availability", availability);
@@ -122,6 +157,7 @@ export function BoutiqueCatalog({
       router.replace(qs ? `/boutique?${qs}` : "/boutique", { scroll: false });
       void fetchCatalog({
         q,
+        catalogType,
         category,
         availability,
         sort,
@@ -129,11 +165,12 @@ export function BoutiqueCatalog({
         maxPrice,
         page,
       });
-    }, 220);
+    }, 200);
 
     return () => clearTimeout(timer);
   }, [
     q,
+    catalogType,
     category,
     availability,
     sort,
@@ -145,10 +182,16 @@ export function BoutiqueCatalog({
   ]);
 
   const hasActiveFilters = Boolean(
-    q || category !== "all" || availability !== "all" || minPrice || maxPrice
+    q ||
+      catalogType !== "all" ||
+      category !== "all" ||
+      availability !== "all" ||
+      minPrice ||
+      maxPrice
   );
 
   const handleResetFilters = () => {
+    setCatalogType("all");
     setQ("");
     setCategory("all");
     setAvailability("all");
@@ -165,6 +208,25 @@ export function BoutiqueCatalog({
     }
   };
 
+  const headingTitle =
+    catalogType === "JUPITER_EDITION"
+      ? "Les Éditions"
+      : catalogType === "LIBRARY_SELECTION"
+      ? "Sélection"
+      : "La Boutique";
+  const headingAccent =
+    catalogType === "JUPITER_EDITION"
+      ? "Jupiter"
+      : catalogType === "LIBRARY_SELECTION"
+      ? "Librairie"
+      : "Jupiter";
+  const headingDesc =
+    catalogType === "JUPITER_EDITION"
+      ? "Découvrez nos ouvrages officiellement édités et publiés par Maison d'Édition Jupiter : auteurs malagasy, romans exclusifs et méthodes originales — tous présentés en 3D."
+      : catalogType === "LIBRARY_SELECTION"
+      ? "Parcourez notre sélection d'ouvrages internationaux et de référence vendus en boutique — développement personnel, business, langue coréenne et culture, avec aperçu 3D complet."
+      : "Explorez nos deux univers en 3D interactive : nos Éditions Jupiter originales ainsi que notre Sélection Librairie d'ouvrages soigneusement choisis.";
+
   return (
     <div className="relative overflow-x-clip">
       {/* Subtle luminous studio aura */}
@@ -179,22 +241,20 @@ export function BoutiqueCatalog({
 
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-10 pb-16 sm:pt-14 sm:pb-24">
         {/* Editorial Header */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8">
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-7">
           <div className="max-w-2xl">
             <span className="inline-flex items-center gap-2 rounded-full bg-white/90 border border-[#A77CC3]/25 px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-[#8B61B0] shadow-2xs mb-4">
               <Sparkles className="w-3.5 h-3.5 text-[#A77CC3]" />
-              Librairie en ligne &bull; Studio 3D
+              Librairie 3D &bull; Face, Tranche &amp; Dos
             </span>
             <h1 className="font-editorial text-4xl sm:text-5xl font-bold text-[#1C1824] tracking-tight leading-[1.08] mb-3">
-              La Boutique{" "}
+              {headingTitle}{" "}
               <span className="jupiter-gradient-text italic font-semibold">
-                Jupiter
+                {headingAccent}
               </span>
             </h1>
             <p className="text-sm sm:text-base text-[#625B70] leading-relaxed">
-              Explorez nos ouvrages façonnés à la demande, inspectez chaque
-              livre en 3D interactive et filtrez par collection, auteur ou
-              tarif.
+              {headingDesc}
             </p>
           </div>
 
@@ -205,10 +265,94 @@ export function BoutiqueCatalog({
                 {total}
               </span>{" "}
               <span className="text-[#625B70]">
-                ouvrage{total > 1 ? "s" : ""} disponible{total > 1 ? "s" : ""}
+                ouvrage{total > 1 ? "s" : ""} affiché{total > 1 ? "s" : ""}
               </span>
             </div>
           </div>
+        </div>
+
+        {/* =================================================================
+            DUAL CATALOG UNIVERSE SWITCHER (ÉDITIONS JUPITER vs LIBRAIRIE)
+        ================================================================= */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 mb-7">
+          {[
+            {
+              value: "all" as const,
+              label: "Tout le catalogue",
+              subtitle: "Éditions Jupiter + Sélection Librairie",
+              count: allCount,
+              icon: Layers,
+            },
+            {
+              value: "JUPITER_EDITION" as const,
+              label: "Éditions Jupiter",
+              subtitle: "Ouvrages édités & publiés par notre maison",
+              count: jupiterCount,
+              icon: Crown,
+            },
+            {
+              value: "LIBRARY_SELECTION" as const,
+              label: "Sélection Librairie",
+              subtitle: "Livres d'autres éditeurs vendus en boutique",
+              count: libraryCount,
+              icon: BookMarked,
+            },
+          ].map((tab) => {
+            const Icon = tab.icon;
+            const active = catalogType === tab.value;
+            return (
+              <button
+                key={tab.value}
+                type="button"
+                onClick={() => {
+                  setPage(1);
+                  setCatalogType(tab.value);
+                }}
+                className={`text-left rounded-[24px] p-4 sm:p-5 border transition-all cursor-pointer flex items-center justify-between gap-3 ${
+                  active
+                    ? "jupiter-gradient-bg text-white border-transparent shadow-[0_18px_36px_-14px_rgba(152,107,189,0.85)]"
+                    : "jupiter-glass-card text-[#1C1824] hover:border-[#A77CC3]/45"
+                }`}
+              >
+                <div className="flex items-start gap-3.5 min-w-0">
+                  <div
+                    className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 ${
+                      active
+                        ? "bg-white/22 text-white"
+                        : "bg-[#F5F0FC] text-[#6D478E]"
+                    }`}
+                  >
+                    <Icon className="w-5 h-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <p
+                      className={`font-editorial text-lg font-bold leading-tight ${
+                        active ? "text-white" : "text-[#1C1824]"
+                      }`}
+                    >
+                      {tab.label}
+                    </p>
+                    <p
+                      className={`text-xs mt-0.5 line-clamp-1 ${
+                        active ? "text-white/85" : "text-[#625B70]"
+                      }`}
+                    >
+                      {tab.subtitle}
+                    </p>
+                  </div>
+                </div>
+                <span
+                  className={`rounded-full px-3 py-1 text-xs font-bold tabular-nums shrink-0 ${
+                    active
+                      ? "bg-white/25 text-white"
+                      : "bg-[#F5F0FC] text-[#6D478E]"
+                  }`}
+                >
+                  {tab.count}
+                </span>
+              </button>
+            );
+          })}
         </div>
 
         {/* Scrollable Quick Collection Pills */}
@@ -222,7 +366,7 @@ export function BoutiqueCatalog({
               }}
               className={`shrink-0 rounded-full px-4 py-2 text-xs font-semibold transition cursor-pointer border ${
                 category === "all"
-                  ? "jupiter-gradient-bg text-white border-transparent shadow-[0_8px_20px_-8px_rgba(152,107,189,0.85)]"
+                  ? "bg-[#1C1824] text-white border-transparent shadow-xs"
                   : "bg-white/90 text-[#625B70] border-[#A77CC3]/20 hover:border-[#A77CC3]/50 hover:text-[#1C1824]"
               }`}
             >
@@ -240,7 +384,7 @@ export function BoutiqueCatalog({
                   }}
                   className={`shrink-0 inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold transition cursor-pointer border ${
                     active
-                      ? "jupiter-gradient-bg text-white border-transparent shadow-[0_8px_20px_-8px_rgba(152,107,189,0.85)]"
+                      ? "bg-[#1C1824] text-white border-transparent shadow-xs"
                       : "bg-white/90 text-[#625B70] border-[#A77CC3]/20 hover:border-[#A77CC3]/50 hover:text-[#1C1824]"
                   }`}
                 >
@@ -249,7 +393,7 @@ export function BoutiqueCatalog({
                     <span
                       className={`rounded-full px-1.5 py-0.5 text-[10px] tabular-nums ${
                         active
-                          ? "bg-white/25 text-white"
+                          ? "bg-white/20 text-white"
                           : "bg-[#F4EFFB] text-[#6D478E]"
                       }`}
                     >
@@ -268,7 +412,7 @@ export function BoutiqueCatalog({
             <div className="md:col-span-5 relative">
               <Search className="w-4 h-4 text-[#8B61B0] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
-                type="search"
+                type="text"
                 value={q}
                 onChange={(e) => {
                   setPage(1);
@@ -397,7 +541,7 @@ export function BoutiqueCatalog({
                       ? "jupiter-gradient-bg text-white shadow-xs"
                       : "text-[#625B70] hover:text-[#1C1824]"
                   }`}
-                  aria-label="Affichage en grille"
+                  aria-label="Affichage en grille 3D"
                 >
                   <Grid3X3 className="w-4 h-4" />
                 </button>
@@ -409,7 +553,7 @@ export function BoutiqueCatalog({
                       ? "jupiter-gradient-bg text-white shadow-xs"
                       : "text-[#625B70] hover:text-[#1C1824]"
                   }`}
-                  aria-label="Affichage en liste"
+                  aria-label="Affichage en liste 3D"
                 >
                   <List className="w-4 h-4" />
                 </button>
@@ -441,7 +585,8 @@ export function BoutiqueCatalog({
               Aucun ouvrage trouvé
             </p>
             <p className="text-sm text-[#625B70] mb-6">
-              Essayez d&apos;élargir vos filtres ou de rechercher un autre mot-clé.
+              Essayez d&apos;élargir vos filtres ou de basculer sur « Tout le
+              catalogue ».
             </p>
             {hasActiveFilters && (
               <button
@@ -474,6 +619,7 @@ export function BoutiqueCatalog({
                 effectivePrice !== null &&
                 effectivePrice > 0 &&
                 availableQty > 0;
+              const isJupiterEdition = book.catalogType === "JUPITER_EDITION";
               return (
                 <div
                   key={book.id}
@@ -481,31 +627,34 @@ export function BoutiqueCatalog({
                 >
                   <Link
                     href={`/livres/${book.slug}`}
-                    className="relative w-full sm:w-40 py-4 rounded-2xl jupiter-studio-stage flex items-center justify-center shrink-0"
+                    className="relative w-full sm:w-44 py-5 rounded-2xl jupiter-studio-stage flex items-center justify-center shrink-0"
                   >
-                    <div className="book-3d-scene flex items-stretch">
-                      <div className="book-3d-object relative w-24 h-34 rounded-l-[3px] rounded-r-[6px] overflow-hidden bg-white border border-white/85">
-                        <Image
-                          src={book.coverImageUrl}
-                          alt={book.title}
-                          fill
-                          unoptimized
-                          sizes="120px"
-                          className="object-cover"
-                        />
-                        <div className="pointer-events-none absolute inset-0 book-3d-spine-crease" />
-                      </div>
-                      <div
-                        aria-hidden="true"
-                        className="w-[6px] my-[3px] -ml-[2px] rounded-r-[3px] book-3d-pages"
-                      />
-                    </div>
+                    <Book3DPreview
+                      title={book.title}
+                      authorName={book.author.name}
+                      coverImageUrl={book.coverImageUrl}
+                      spineImageUrl={book.spineImageUrl}
+                      backCoverImageUrl={book.backCoverImageUrl}
+                      size="sm"
+                    />
                   </Link>
                   <div className="flex-1 flex flex-col justify-between">
                     <div>
-                      <span className="inline-block rounded-full bg-[#F5F0FC] px-3 py-0.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#8B61B0]">
-                        {book.category.name}
-                      </span>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {isJupiterEdition ? (
+                          <span className="inline-flex items-center gap-1 rounded-full jupiter-gradient-bg px-3 py-0.5 text-[10px] font-bold text-white">
+                            <Crown className="w-2.5 h-2.5" /> Édition Jupiter
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-white border border-[#A77CC3]/25 px-3 py-0.5 text-[10px] font-semibold text-[#625B70]">
+                            <BookMarked className="w-2.5 h-2.5 text-[#8B61B0]" />{" "}
+                            Sélection Librairie
+                          </span>
+                        )}
+                        <span className="inline-block rounded-full bg-[#F5F0FC] px-3 py-0.5 text-[10px] font-bold uppercase tracking-[0.16em] text-[#8B61B0]">
+                          {book.category.name}
+                        </span>
+                      </div>
                       <Link href={`/livres/${book.slug}`}>
                         <h3 className="font-editorial text-2xl font-bold text-[#1C1824] group-hover:text-[#6D478E] transition-colors mt-2">
                           {book.title}
@@ -538,7 +687,7 @@ export function BoutiqueCatalog({
                           className="inline-flex items-center gap-1.5 rounded-full bg-[#F6F2FB] hover:bg-[#ECE4F8] px-4 py-2.5 text-xs font-semibold text-[#1C1824] transition"
                         >
                           <Box className="w-3.5 h-3.5 text-[#6D478E]" />
-                          Voir en 3D
+                          Voir en 3D 360°
                         </Link>
                         {canBuy && (
                           <button

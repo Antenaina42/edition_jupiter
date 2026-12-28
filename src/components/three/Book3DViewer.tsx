@@ -1,12 +1,14 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import Image from "next/image";
 import * as THREE from "three";
-import { RotateCcw } from "lucide-react";
+import { RotateCcw, FlipHorizontal2 } from "lucide-react";
+import { Book3DPreview } from "./Book3DPreview";
 
 interface Book3DViewerProps {
   coverImageUrl: string;
+  spineImageUrl?: string | null;
+  backCoverImageUrl?: string | null;
   title: string;
   authorName: string;
   categoryName: string;
@@ -24,7 +26,6 @@ function createPagesEdgeTexture(): THREE.CanvasTexture {
     ctx.fillStyle = x % 8 === 0 ? "#E6DEC9" : "#F4EFE3";
     ctx.fillRect(x, 0, 1.6, 512);
   }
-  // Subtle depth shadow near cover hinges
   const edgeGrad = ctx.createLinearGradient(0, 0, 128, 0);
   edgeGrad.addColorStop(0, "rgba(60, 45, 85, 0.16)");
   edgeGrad.addColorStop(0.12, "rgba(60, 45, 85, 0)");
@@ -38,7 +39,10 @@ function createPagesEdgeTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-function createSpineTexture(title: string, authorName: string): THREE.CanvasTexture {
+function createFallbackSpineTexture(
+  title: string,
+  authorName: string
+): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
   canvas.width = 128;
   canvas.height = 768;
@@ -51,7 +55,6 @@ function createSpineTexture(title: string, authorName: string): THREE.CanvasText
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 128, 768);
 
-  // Specular spine curve highlight
   const spec = ctx.createLinearGradient(0, 0, 128, 0);
   spec.addColorStop(0, "rgba(255,255,255,0.28)");
   spec.addColorStop(0.2, "rgba(255,255,255,0.06)");
@@ -60,12 +63,10 @@ function createSpineTexture(title: string, authorName: string): THREE.CanvasText
   ctx.fillStyle = spec;
   ctx.fillRect(0, 0, 128, 768);
 
-  // Subtle decorative gold-white lines
   ctx.fillStyle = "rgba(255,255,255,0.65)";
   ctx.fillRect(24, 54, 80, 2);
   ctx.fillRect(24, 670, 80, 2);
 
-  // Vertical title along spine
   ctx.save();
   ctx.translate(64, 360);
   ctx.rotate(Math.PI / 2);
@@ -82,7 +83,6 @@ function createSpineTexture(title: string, authorName: string): THREE.CanvasText
   ctx.fillText(shortAuthor.toUpperCase(), 0, 22);
   ctx.restore();
 
-  // Bottom Jupiter imprint mark
   ctx.fillStyle = "#FFFFFF";
   ctx.font = "700 13px Arial, sans-serif";
   ctx.textAlign = "center";
@@ -93,7 +93,7 @@ function createSpineTexture(title: string, authorName: string): THREE.CanvasText
   return tex;
 }
 
-function createBackCoverTexture(
+function createFallbackBackCoverTexture(
   title: string,
   authorName: string,
   categoryName: string
@@ -144,7 +144,6 @@ function createBackCoverTexture(
   ctx.fillStyle = "rgba(167, 124, 195, 0.4)";
   ctx.fillRect(196, 460, 120, 1.5);
 
-  // Subtle Jupiter orbit emblem
   ctx.save();
   ctx.translate(256, 555);
   ctx.strokeStyle = "#A77CC3";
@@ -186,17 +185,39 @@ function createGroundShadowTexture(): THREE.CanvasTexture {
 
 export function Book3DViewer({
   coverImageUrl,
+  spineImageUrl,
+  backCoverImageUrl,
   title,
   authorName,
   categoryName,
   className = "",
 }: Book3DViewerProps) {
   const mountRef = useRef<HTMLDivElement | null>(null);
-  const resetSignalRef = useRef(0);
+  const presetCommandRef = useRef<{ seq: number; yaw: number; pitch: number }>({
+    seq: 0,
+    yaw: 0.44,
+    pitch: 0.06,
+  });
+  const [showingBack, setShowingBack] = useState(false);
   const [fallback, setFallback] = useState(false);
 
   const handleReset = () => {
-    resetSignalRef.current += 1;
+    setShowingBack(false);
+    presetCommandRef.current = {
+      seq: presetCommandRef.current.seq + 1,
+      yaw: 0.44,
+      pitch: 0.06,
+    };
+  };
+
+  const handleFlipBack = () => {
+    const nextBack = !showingBack;
+    setShowingBack(nextBack);
+    presetCommandRef.current = {
+      seq: presetCommandRef.current.seq + 1,
+      yaw: nextBack ? Math.PI - 0.32 : 0.44,
+      pitch: 0.04,
+    };
   };
 
   useEffect(() => {
@@ -230,8 +251,8 @@ export function Book3DViewer({
     const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 50);
     camera.position.set(0, 0.08, 4.9);
 
-    // Gallery lighting
-    const hemi = new THREE.HemisphereLight(0xffffff, 0xeee6fa, 1.38);
+    // Bright museum gallery lighting
+    const hemi = new THREE.HemisphereLight(0xffffff, 0xeee6fa, 1.42);
     scene.add(hemi);
 
     const key = new THREE.DirectionalLight(0xfffcf8, 1.15);
@@ -249,10 +270,14 @@ export function Book3DViewer({
     const disposables: { dispose: () => void }[] = [];
 
     const pagesTex = createPagesEdgeTexture();
-    const spineTex = createSpineTexture(title, authorName);
-    const backTex = createBackCoverTexture(title, authorName, categoryName);
+    const fallbackSpineTex = createFallbackSpineTexture(title, authorName);
+    const fallbackBackTex = createFallbackBackCoverTexture(
+      title,
+      authorName,
+      categoryName
+    );
     const shadowTex = createGroundShadowTexture();
-    disposables.push(pagesTex, spineTex, backTex, shadowTex);
+    disposables.push(pagesTex, fallbackSpineTex, fallbackBackTex, shadowTex);
 
     const frontMat = new THREE.MeshStandardMaterial({
       color: 0xffffff,
@@ -260,14 +285,14 @@ export function Book3DViewer({
       metalness: 0.04,
     });
     const backMat = new THREE.MeshStandardMaterial({
-      map: backTex,
-      roughness: 0.45,
+      map: fallbackBackTex,
+      roughness: 0.42,
       metalness: 0.04,
     });
     const spineMat = new THREE.MeshStandardMaterial({
-      map: spineTex,
-      roughness: 0.42,
-      metalness: 0.06,
+      map: fallbackSpineTex,
+      roughness: 0.38,
+      metalness: 0.05,
     });
     const pagesMat = new THREE.MeshStandardMaterial({
       map: pagesTex,
@@ -277,25 +302,37 @@ export function Book3DViewer({
 
     const loader = new THREE.TextureLoader();
     const maxAniso = renderer.capabilities.getMaxAnisotropy();
-    loader.load(
-      coverImageUrl,
-      (tex) => {
-        tex.colorSpace = THREE.SRGBColorSpace;
-        tex.anisotropy = Math.min(12, maxAniso);
-        frontMat.map = tex;
-        frontMat.needsUpdate = true;
-        disposables.push(tex);
-      },
-      undefined,
-      () => {
-        frontMat.color.set("#EFE8FA");
-      }
-    );
 
-    const bookGeo = new THREE.BoxGeometry(1.66, 2.38, 0.24);
+    const loadTex = (
+      url: string | null | undefined,
+      mat: THREE.MeshStandardMaterial
+    ) => {
+      if (!url) return;
+      loader.load(
+        url,
+        (tex) => {
+          tex.colorSpace = THREE.SRGBColorSpace;
+          tex.anisotropy = Math.min(12, maxAniso);
+          mat.map = tex;
+          mat.color.set(0xffffff);
+          mat.needsUpdate = true;
+          disposables.push(tex);
+        },
+        undefined,
+        () => {
+          // Keep existing fallback texture cleanly
+        }
+      );
+    };
+
+    loadTex(coverImageUrl, frontMat);
+    loadTex(spineImageUrl, spineMat);
+    loadTex(backCoverImageUrl, backMat);
+
+    const bookGeo = new THREE.BoxGeometry(1.66, 2.38, 0.26);
     const bookMesh = new THREE.Mesh(bookGeo, [
       pagesMat, // +X right paper edge
-      spineMat, // -X bound spine
+      spineMat, // -X left bound spine
       pagesMat, // +Y top paper edge
       pagesMat, // -Y bottom paper edge
       frontMat, // +Z front cover
@@ -304,7 +341,6 @@ export function Book3DViewer({
     scene.add(bookMesh);
     disposables.push(bookGeo, frontMat, backMat, spineMat, pagesMat);
 
-    // Soft floating studio floor shadow
     const shadowGeo = new THREE.PlaneGeometry(2.5, 1.35);
     const shadowMat = new THREE.MeshBasicMaterial({
       map: shadowTex,
@@ -317,18 +353,20 @@ export function Book3DViewer({
     scene.add(shadowPlane);
     disposables.push(shadowGeo, shadowMat);
 
-    // Interactive pointer rotation
+    // Interactive pointer rotation — starts angled showing BOTH Front Cover & Spine!
     let dragging = false;
+    let userPausedSpin = false;
     let lastX = 0;
     let lastY = 0;
-    let targetYaw = -0.34;
+    let targetYaw = 0.44;
     let targetPitch = 0.06;
-    let currentYaw = -0.34;
+    let currentYaw = 0.44;
     let currentPitch = 0.06;
-    let seenReset = resetSignalRef.current;
+    let seenSeq = presetCommandRef.current.seq;
 
     const onPointerDown = (e: PointerEvent) => {
       dragging = true;
+      userPausedSpin = true;
       lastX = e.clientX;
       lastY = e.clientY;
       container.setPointerCapture?.(e.pointerId);
@@ -376,14 +414,15 @@ export function Book3DViewer({
     const animate = () => {
       const t = clock.getElapsedTime();
 
-      if (seenReset !== resetSignalRef.current) {
-        seenReset = resetSignalRef.current;
-        targetYaw = -0.34;
-        targetPitch = 0.06;
+      if (seenSeq !== presetCommandRef.current.seq) {
+        seenSeq = presetCommandRef.current.seq;
+        targetYaw = presetCommandRef.current.yaw;
+        targetPitch = presetCommandRef.current.pitch;
+        userPausedSpin = targetYaw > 1.5;
       }
 
-      if (!dragging && !prefersReduced) {
-        targetYaw += 0.0022;
+      if (!dragging && !userPausedSpin && !prefersReduced) {
+        targetYaw += 0.0024;
       }
 
       currentYaw += (targetYaw - currentYaw) * 0.09;
@@ -415,24 +454,22 @@ export function Book3DViewer({
         container.removeChild(renderer.domElement);
       }
     };
-  }, [coverImageUrl, title, authorName, categoryName]);
+  }, [coverImageUrl, spineImageUrl, backCoverImageUrl, title, authorName, categoryName]);
 
   if (fallback) {
     return (
       <div
         className={`relative flex items-center justify-center p-10 jupiter-studio-stage ${className}`}
       >
-        <div className="book-3d-scene">
-          <div className="book-3d-object relative w-56 aspect-[3/4] rounded-r-md overflow-hidden bg-white">
-            <Image
-              src={coverImageUrl}
-              alt={title}
-              fill
-              unoptimized
-              className="object-cover"
-            />
-          </div>
-        </div>
+        <Book3DPreview
+          title={title}
+          authorName={authorName}
+          coverImageUrl={coverImageUrl}
+          spineImageUrl={spineImageUrl}
+          backCoverImageUrl={backCoverImageUrl}
+          size="lg"
+          flipped={showingBack}
+        />
       </div>
     );
   }
@@ -444,17 +481,27 @@ export function Book3DViewer({
         className="w-full h-full cursor-grab active:cursor-grabbing touch-none"
         aria-label={`Aperçu 3D interactif de ${title}`}
       />
-      <div className="pointer-events-none absolute bottom-4 left-4 right-4 flex items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-white/85 backdrop-blur-md border border-[#A77CC3]/25 px-3 py-1 text-[11px] font-medium text-[#625B70] shadow-xs">
-          Glissez pour pivoter à 360°
+      <div className="pointer-events-none absolute bottom-3.5 left-3.5 right-3.5 flex flex-wrap items-center justify-between gap-2">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-white/88 backdrop-blur-md border border-[#A77CC3]/25 px-3 py-1 text-[11px] font-medium text-[#625B70] shadow-xs">
+          Glissez à 360°
         </span>
-        <button
-          type="button"
-          onClick={handleReset}
-          className="pointer-events-auto inline-flex items-center gap-1 rounded-full bg-white/90 backdrop-blur-md border border-[#A77CC3]/25 px-3 py-1 text-[11px] font-semibold text-[#6D478E] hover:bg-white transition cursor-pointer shadow-xs"
-        >
-          <RotateCcw className="w-3 h-3" /> Réinitialiser
-        </button>
+        <div className="pointer-events-auto flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={handleFlipBack}
+            className="inline-flex items-center gap-1 rounded-full bg-white/92 backdrop-blur-md border border-[#A77CC3]/25 px-3 py-1 text-[11px] font-semibold text-[#6D478E] hover:bg-white transition cursor-pointer shadow-xs"
+          >
+            <FlipHorizontal2 className="w-3 h-3" />
+            {showingBack ? "Voir la face" : "Voir le dos"}
+          </button>
+          <button
+            type="button"
+            onClick={handleReset}
+            className="inline-flex items-center gap-1 rounded-full bg-white/92 backdrop-blur-md border border-[#A77CC3]/25 px-3 py-1 text-[11px] font-semibold text-[#6D478E] hover:bg-white transition cursor-pointer shadow-xs"
+          >
+            <RotateCcw className="w-3 h-3" /> Réinitialiser
+          </button>
+        </div>
       </div>
     </div>
   );

@@ -6,9 +6,11 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
+  BookMarked,
   BookOpen,
   Box,
   Check,
+  Crown,
   FileText,
   Heart,
   Image as ImageIcon,
@@ -20,9 +22,12 @@ import {
   Truck,
 } from "lucide-react";
 import {
+  CATALOG_TYPE_DESCRIPTIONS,
+  CATALOG_TYPE_LABELS,
   formatMGA,
   getAvailableBookQuantity,
   isCompactDemoCover,
+  type BookCatalogTypeCode,
 } from "@/lib/constants";
 import { useStore } from "@/components/providers/StoreProvider";
 import { Book3DViewer } from "@/components/three/Book3DViewer";
@@ -47,6 +52,10 @@ interface BookDetailProps {
     stockQty: number;
     reservedQty: number;
     coverImageUrl: string;
+    coverSpreadUrl?: string | null;
+    spineImageUrl?: string | null;
+    backCoverImageUrl?: string | null;
+    catalogType?: BookCatalogTypeCode;
     previewPdfUrl: string | null;
     isDemo: boolean;
     priceVerified: boolean;
@@ -85,12 +94,39 @@ export function BookDetailClient({ book, initialFavorited }: BookDetailProps) {
     selectedImage,
     book.isDemo
   );
-  const isSecondarySpread = selectedImage !== book.coverImageUrl;
+  const catalogType: BookCatalogTypeCode =
+    book.catalogType === "JUPITER_EDITION"
+      ? "JUPITER_EDITION"
+      : "LIBRARY_SELECTION";
+  const isJupiterEdition = catalogType === "JUPITER_EDITION";
 
-  const gallery = [
-    { id: "cover", imageUrl: book.coverImageUrl, altText: book.title },
-    ...book.images,
-  ];
+  const seenUrls = new Set<string>();
+  const gallery: { id: string; imageUrl: string; altText: string; isSpread?: boolean }[] = [];
+  const pushGallery = (
+    id: string,
+    url: string | null | undefined,
+    altText: string,
+    isSpread = false
+  ) => {
+    if (!url || seenUrls.has(url)) return;
+    seenUrls.add(url);
+    gallery.push({ id, imageUrl: url, altText, isSpread });
+  };
+
+  pushGallery("cover-front", book.coverImageUrl, `${book.title} — 1re de couverture`);
+  pushGallery("cover-back", book.backCoverImageUrl, `${book.title} — 4e de couverture`);
+  pushGallery("cover-spread", book.coverSpreadUrl, `${book.title} — Planche complète`, true);
+  for (const img of book.images) {
+    pushGallery(
+      img.id,
+      img.imageUrl,
+      img.altText || book.title,
+      img.imageUrl.includes("-spread")
+    );
+  }
+
+  const selectedEntry = gallery.find((g) => g.imageUrl === selectedImage);
+  const isSpreadView = Boolean(selectedEntry?.isSpread);
 
   const handleToggleFavorite = async () => {
     if (!user) {
@@ -136,7 +172,7 @@ export function BookDetailClient({ book, initialFavorited }: BookDetailProps) {
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
-      {/* Left: Interactive 3D Book Studio + 2D HD / Spread Gallery */}
+      {/* Left: Interactive 360° 3D Book Studio + 2D HD Front/Back/Spread Gallery */}
       <div className="lg:col-span-5 lg:sticky lg:top-28 space-y-4">
         <div className="relative rounded-[32px] jupiter-glass-card p-3 sm:p-4 shadow-[0_32px_70px_-28px_rgba(109,71,142,0.28)]">
           {/* Top Stage Mode Switcher */}
@@ -170,14 +206,18 @@ export function BookDetailClient({ book, initialFavorited }: BookDetailProps) {
 
             <span className="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-medium text-[#8B61B0]">
               <Sparkles className="w-3.5 h-3.5" />
-              {stageMode === "3d" ? "Objet interactif" : "Haute définition"}
+              {stageMode === "3d"
+                ? book.spineImageUrl
+                  ? "Face + Tranche + Dos"
+                  : "Objet interactif"
+                : "Haute définition"}
             </span>
           </div>
 
           {/* Main Visual Stage */}
           <div
             className={`relative aspect-[4/4.85] w-full rounded-[24px] overflow-hidden border border-[#A77CC3]/18 ${
-              stageMode === "3d" || isCompactReferenceCover || isSecondarySpread
+              stageMode === "3d" || isCompactReferenceCover || isSpreadView
                 ? "jupiter-studio-stage"
                 : "bg-[#F6F2FB]"
             }`}
@@ -185,6 +225,8 @@ export function BookDetailClient({ book, initialFavorited }: BookDetailProps) {
             {stageMode === "3d" ? (
               <Book3DViewer
                 coverImageUrl={book.coverImageUrl}
+                spineImageUrl={book.spineImageUrl}
+                backCoverImageUrl={book.backCoverImageUrl}
                 title={book.title}
                 authorName={book.author.name}
                 categoryName={book.category.name}
@@ -203,17 +245,13 @@ export function BookDetailClient({ book, initialFavorited }: BookDetailProps) {
                   />
                 </div>
                 <div className="w-[248px] h-3 rounded-full jupiter-marble-shelf mt-2" />
-                <p className="mt-5 text-[11px] text-center text-[#625B70] max-w-[260px]">
-                  Visuel issu de <code>Bannier.jpeg</code> — Couverture HD
-                  importable depuis <code>/admin/livres</code>.
-                </p>
               </div>
-            ) : isSecondarySpread ? (
+            ) : isSpreadView ? (
               <div className="h-full w-full flex flex-col items-center justify-center p-5">
                 <div className="relative w-full h-full">
                   <Image
                     src={selectedImage}
-                    alt={`${book.title} — vue complémentaire`}
+                    alt={`${book.title} — planche complète`}
                     fill
                     priority
                     unoptimized
@@ -236,7 +274,7 @@ export function BookDetailClient({ book, initialFavorited }: BookDetailProps) {
           </div>
         </div>
 
-        {/* Thumbnails Strip: 3D shortcut + all gallery images */}
+        {/* Thumbnails Strip: 3D shortcut + Front + Back + Spread */}
         <div className="flex items-center gap-3 overflow-x-auto pb-1">
           <button
             type="button"
@@ -251,7 +289,7 @@ export function BookDetailClient({ book, initialFavorited }: BookDetailProps) {
             <span className="text-[10px] font-bold text-[#6D478E]">3D 360°</span>
           </button>
 
-          {gallery.map((img, idx) => {
+          {gallery.map((img) => {
             const isSelected =
               stageMode === "2d" && selectedImage === img.imageUrl;
             return (
@@ -267,19 +305,15 @@ export function BookDetailClient({ book, initialFavorited }: BookDetailProps) {
                     ? "border-[#A77CC3] shadow-[0_10px_22px_-10px_rgba(152,107,189,0.75)]"
                     : "border-transparent opacity-75 hover:opacity-100"
                 }`}
-                title={
-                  idx === 0
-                    ? "Couverture avant HD"
-                    : img.altText || "Vue complémentaire"
-                }
+                title={img.altText}
               >
                 <Image
                   src={img.imageUrl}
-                  alt={img.altText || book.title}
+                  alt={img.altText}
                   fill
                   unoptimized
                   sizes="80px"
-                  className={idx === 0 ? "object-cover" : "object-contain p-1"}
+                  className={img.isSpread ? "object-contain p-1" : "object-cover"}
                 />
               </button>
             );
@@ -291,6 +325,21 @@ export function BookDetailClient({ book, initialFavorited }: BookDetailProps) {
       <div className="lg:col-span-7 space-y-6">
         <div className="space-y-3.5">
           <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href={`/boutique?catalogType=${catalogType}`}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-xs font-bold transition ${
+                isJupiterEdition
+                  ? "jupiter-gradient-bg text-white shadow-xs"
+                  : "bg-white border border-[#A77CC3]/30 text-[#1C1824] hover:bg-[#F5F0FC]"
+              }`}
+            >
+              {isJupiterEdition ? (
+                <Crown className="w-3.5 h-3.5" />
+              ) : (
+                <BookMarked className="w-3.5 h-3.5 text-[#8B61B0]" />
+              )}
+              {CATALOG_TYPE_LABELS[catalogType]}
+            </Link>
             <Link
               href={`/boutique?category=${encodeURIComponent(
                 book.category.slug
@@ -304,12 +353,6 @@ export function BookDetailClient({ book, initialFavorited }: BookDetailProps) {
                 Promotion
               </span>
             )}
-            {book.isDemo && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-white border border-[#B9A1E6]/40 px-3.5 py-1 text-xs font-medium text-[#625B70]">
-                <Sparkles className="w-3.5 h-3.5 text-[#A77CC3]" />
-                Catalogue de démonstration
-              </span>
-            )}
           </div>
 
           <h1 className="font-editorial text-3xl sm:text-4xl lg:text-[2.85rem] font-bold text-[#1C1824] leading-[1.1] tracking-tight">
@@ -320,12 +363,17 @@ export function BookDetailClient({ book, initialFavorited }: BookDetailProps) {
               {book.subtitle}
             </p>
           )}
-          <p className="text-base text-[#625B70]">
-            Écrit par{" "}
-            <span className="font-semibold text-[#1C1824]">
-              {book.author.name}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-base text-[#625B70]">
+            <span>
+              Écrit par{" "}
+              <span className="font-semibold text-[#1C1824]">
+                {book.author.name}
+              </span>
             </span>
-          </p>
+            <span className="text-xs text-[#8B61B0]">
+              &bull; {CATALOG_TYPE_DESCRIPTIONS[catalogType]}
+            </span>
+          </div>
         </div>
 
         {/* Price & Stock Frosted Box */}
@@ -349,8 +397,7 @@ export function BookDetailClient({ book, initialFavorited }: BookDetailProps) {
                     Tarif officiel à confirmer
                   </span>
                   <p className="text-xs text-[#625B70]">
-                    Cet ouvrage issu du visuel de référence Jupiter attend la
-                    saisie de son tarif officiel et ISBN dans le back-office.
+                    Cet ouvrage attend la confirmation de son tarif dans le back-office.
                   </p>
                 </div>
               )}
@@ -528,6 +575,7 @@ export function BookDetailClient({ book, initialFavorited }: BookDetailProps) {
           </div>
           <dl className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:gap-px bg-[#A77CC3]/10 text-sm">
             {[
+              { label: "Catalogue", value: CATALOG_TYPE_LABELS[catalogType] },
               { label: "Éditeur", value: book.publisher },
               {
                 label: "ISBN",
