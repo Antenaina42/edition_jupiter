@@ -84,9 +84,9 @@ Stripe n'autorisant pas les comptes marchands directs basés à Madagascar, ce m
 SMTP_HOST="smtp.gmail.com"
 SMTP_PORT="587"
 SMTP_SECURE="false"
-SMTP_USER="maisondeditionjupiter@gmail.com"
+SMTP_USER="contact@edition-jupiter.com"
 SMTP_PASS="VOTRE_MOT_DE_PASSE_APPLICATION"
-SMTP_FROM="Maison d'Édition Jupiter <maisondeditionjupiter@gmail.com>"
+SMTP_FROM="Maison d'Édition Jupiter <contact@edition-jupiter.com>"
 ```
 
 ---

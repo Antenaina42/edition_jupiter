@@ -6,7 +6,7 @@ export const JUPITER_BRAND = {
   heroTitle: "UN UNIVERS À DÉCOUVRIR. DES HISTOIRES À VIVRE.",
   heroDescription:
     "Bienvenue chez Maison d'Édition Jupiter. Découvrez une sélection de livres, de connaissances et d'histoires qui nourrissent votre imagination et élargissent vos horizons.",
-  email: "maisondeditionjupiter@gmail.com",
+  email: "contact@edition-jupiter.com",
   phonePrimary: "034 87 737 15",
   phoneSecondary: "032 51 278 80",
   address: "Lot VB II 1032, Malaza Tanjombato, Madagascar",

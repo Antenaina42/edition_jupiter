@@ -197,12 +197,23 @@ export function SiteFooter({ settings }: SiteFooterProps) {
           </div>
         </div>
 
-        <div className="pt-7 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#625B70]">
+        <div className="pt-7 flex flex-col md:flex-row items-center justify-between gap-3 text-xs text-[#625B70]">
           <p>
             © {new Date().getFullYear()} {settings.shopName}. Tous droits réservés.
           </p>
-          <p className="font-medium">
+          <p className="font-medium text-center">
             Madagascar · Librairie en ligne 3D &amp; Maison d&apos;édition généraliste
+          </p>
+          <p>
+            Créé par{" "}
+            <a
+              href="https://m-itlevelup.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-[#6D478E] hover:text-[#4D2E6A] underline underline-offset-4 decoration-[#A77CC3]/45 hover:decoration-[#6D478E] transition"
+            >
+              M IT LevelUp
+            </a>
           </p>
         </div>
       </div>

@@ -63,7 +63,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettingsBundle = {
     "Découvrez la boutique officielle de Maison d'Édition Jupiter à Madagascar : romans, littérature, mangas, apprentissage du coréen et ouvrages culturels.",
   stockReservationMinutes: Number(process.env.STOCK_RESERVATION_MINUTES || 20),
   legalNotice:
-    "Éditeur du site : Maison d'Édition Jupiter — Lot VB II 1032, Malaza Tanjombato, Madagascar. Contact : maisondeditionjupiter@gmail.com | Tél : 034 87 737 15 / 032 51 278 80.",
+    "Éditeur du site : Maison d'Édition Jupiter — Lot VB II 1032, Malaza Tanjombato, Madagascar. Contact : contact@edition-jupiter.com | Tél : 034 87 737 15 / 032 51 278 80.",
   privacyPolicy:
     "Maison d'Édition Jupiter collecte uniquement les données nécessaires à la gestion de votre compte client, au traitement de vos commandes, à la livraison et à l'envoi de la newsletter lorsque vous y avez consenti. Vos données ne sont jamais revendues à des tiers.",
   termsOfSale:
@@ -71,7 +71,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettingsBundle = {
   shippingPolicy:
     "Nous livrons à Antananarivo, en périphérie et dans les provinces de Madagascar via nos transporteurs partenaires, et proposons également le retrait sur place à Malaza Tanjombato selon les tarifs configurés lors de la commande.",
   returnPolicy:
-    "En cas d'ouvrage endommagé à la réception ou d'erreur de préparation, contactez notre équipe sous 48 heures à maisondeditionjupiter@gmail.com avec votre numéro de commande et une photo de l'article pour un échange ou remboursement.",
+    "En cas d'ouvrage endommagé à la réception ou d'erreur de préparation, contactez notre équipe sous 48 heures à contact@edition-jupiter.com avec votre numéro de commande et une photo de l'article pour un échange ou remboursement.",
   faqItems: [
     {
       question: "Comment passer commande sur Maison d'Édition Jupiter ?",
